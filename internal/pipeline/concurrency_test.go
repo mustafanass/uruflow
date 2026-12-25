@@ -56,6 +56,8 @@ func TestConcurrentReleasesAreRejected(t *testing.T) {
 
 func TestConcurrentTriggersOnlyOneWins(t *testing.T) {
 	harness := newHarness(t)
+	harness.agent.holdBuild = make(chan struct{})
+	defer close(harness.agent.holdBuild)
 	const attempts = 8
 	results := make(chan error, attempts)
 	for range attempts {
