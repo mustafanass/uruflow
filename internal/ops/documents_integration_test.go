@@ -49,7 +49,12 @@ func TestDocumentsAuthorizeBeforeWritesAndDetectConflicts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	server, err := api.NewServer(cfg, store)
+	checks, err := sqlite.NewCheckStore(cfg.CheckDatabasePath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer checks.Close()
+	server, err := api.NewServer(cfg, store, checks)
 	if err != nil {
 		t.Fatal(err)
 	}

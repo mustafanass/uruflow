@@ -1,4 +1,10 @@
-import type { Agent, Container, Project, Snapshot } from '@/shared/types'
+import type {
+  Agent,
+  Container,
+  Project,
+  ServiceCheck,
+  Snapshot,
+} from '@/shared/types'
 
 import {
   containerState,
@@ -18,6 +24,7 @@ export interface Workload {
   measured: boolean
   memoryShare: number | null
   container?: Container
+  check?: ServiceCheck
 }
 
 type BlockTone = ReturnType<typeof statusTone> | 'done'
@@ -64,6 +71,12 @@ export function containerWorkload(
     measured,
     memoryShare: measured ? memoryShare(container, agent) : null,
     container,
+    check: snapshot.checks.find(
+      (check) =>
+        check.agent_id === container.agent_id &&
+        check.project === container.project &&
+        check.service === (container.service || ''),
+    ),
   }
 }
 
@@ -198,6 +211,9 @@ export function failureDetail(workload: Workload) {
   const details = workload.container?.details
   if (workload.state !== 'unhealthy') {
     return firstLine(details?.error)
+  }
+  if (workload.check?.error) {
+    return workload.check.error
   }
   const failures = (details?.probes || []).filter(
     (probe) => probe.exit_code !== 0,

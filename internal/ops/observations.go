@@ -51,6 +51,11 @@ func (e *Engine) Snapshot(ctx context.Context) (observe.Snapshot, error) {
 		return s, err
 	}
 	s.MarkStopped(stopped)
+	checks, checksErr := e.server.Checks().ListCheckStates()
+	s.MarkChecks(checks)
+	if checksErr != nil {
+		s.Problems = append(s.Problems, "Service health: "+checksErr.Error())
+	}
 	e.restartMu.Lock()
 	for i := range s.Containers {
 		if e.restarting[s.Containers[i].AgentID+"/"+s.Containers[i].ID] {

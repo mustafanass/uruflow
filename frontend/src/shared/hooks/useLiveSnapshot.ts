@@ -61,6 +61,7 @@ export function useLiveSnapshot(expire: () => void, username: string) {
         value.empty_placements ??= {}
         value.project_states ??= {}
         value.config_states ??= {}
+        value.checks ??= []
         const record = (key: string, sample: Sample) => {
           if (!Number.isFinite(sample.at) || sample.at <= 0) {
             return

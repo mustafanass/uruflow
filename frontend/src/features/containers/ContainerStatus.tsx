@@ -1,10 +1,11 @@
 import { Clock, Cpu, Hash, MemoryStick, RotateCcw } from 'lucide-react'
 
-import type { Agent, Container, Project } from '@/shared/types'
+import type { Agent, Container, Project, Release } from '@/shared/types'
 import { Notice, type NoticeTone, type Stat, StatStrip } from '@/shared/ui'
 import { ElapsedTime, RelativeTime } from '@/shared/ui/RelativeTime'
 import { bytes, count } from '@/shared/utils'
 
+import { ReleaseGap } from './ReleaseGap'
 import {
   blockTone,
   cpuShare,
@@ -20,12 +21,14 @@ export function ContainerStatus({
   workload,
   container,
   project,
+  deployed,
   host,
   removed,
 }: {
   workload: Workload
   container: Container
   project: Project | undefined
+  deployed: Release | undefined
   host: Agent | undefined
   removed: boolean
 }) {
@@ -45,7 +48,11 @@ export function ContainerStatus({
         label="Container usage"
         stats={containerStats(workload, container, host)}
       />
-      <ContainerNotice workload={workload} project={project} />
+      <ContainerNotice
+        workload={workload}
+        project={project}
+        deployed={deployed}
+      />
     </>
   )
 }
@@ -53,9 +60,11 @@ export function ContainerStatus({
 function ContainerNotice({
   workload,
   project,
+  deployed,
 }: {
   workload: Workload
   project: Project | undefined
+  deployed: Release | undefined
 }) {
   if (workload.state === 'unknown') {
     return (
@@ -79,6 +88,7 @@ function ContainerNotice({
   return (
     <Notice title={workloadStatement(workload)} tone={noticeTone(workload)}>
       {reason && <p>{reason}</p>}
+      <ReleaseGap workload={workload} deployed={deployed} />
       {neededBy.length > 0 && (
         <p>
           {count(neededBy.length, 'service needs', 'services need')} it:{' '}

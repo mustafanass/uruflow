@@ -1,14 +1,22 @@
 import type { ReactNode } from 'react'
 
-import { Container, ScrollText, Server } from 'lucide-react'
+import {
+  CircleAlert,
+  Container,
+  Rocket,
+  ScrollText,
+  Server,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { segment } from '@/shared/api'
-import type { Project, Snapshot } from '@/shared/types'
+import type { Project, Release, Snapshot } from '@/shared/types'
 import { agentName } from '@/shared/utils'
 import { statusTone } from '@/shared/utils/status'
 
 import { containerPath } from '../containers/container-path'
+import { isChecked, releaseGap } from '../containers/health'
+import { AfterRelease } from '../containers/ReleaseGap'
 import {
   failureReason,
   isFailing,
@@ -16,10 +24,11 @@ import {
   workloadStatement,
 } from '../containers/workload'
 import { WorkloadTime } from '../containers/WorkloadTime'
+import { Fact } from './Fact'
 import type { ProjectService } from './project-service'
 import { projectReleases } from './project-summary'
 import { ServiceFacts } from './ServiceFacts'
-import { ServiceReason } from './ServiceReason'
+import { ServiceHealthFact } from './ServiceHealthFact'
 
 export function ServiceDetails({
   service,
@@ -37,6 +46,7 @@ export function ServiceDetails({
   children?: ReactNode
 }) {
   const { workloads } = service
+  const { deployed } = projectReleases(project, snapshot)
   return (
     <div className="service-details">
       {children}
@@ -45,14 +55,16 @@ export function ServiceDetails({
           key={workload.key}
           workload={workload}
           machine={agentName(workload.agentID, snapshot.agents)}
+          deployed={deployed}
           detailed={workloads.length > 1}
+          checked={isChecked(service.definition)}
         />
       ))}
       <ServiceFacts
         service={service}
         services={services}
         project={project}
-        deployed={projectReleases(project, snapshot).deployed}
+        deployed={deployed}
         onOpen={onOpen}
       />
     </div>
@@ -62,50 +74,74 @@ export function ServiceDetails({
 function Instance({
   workload,
   machine,
+  deployed,
   detailed,
+  checked,
 }: {
   workload: Workload
   machine: string
+  deployed: Release | undefined
   detailed: boolean
+  checked: boolean
 }) {
   const { agentID, container } = workload
   const failing = isFailing(workload)
-  const path = container && containerPath(container)
+  const tone = failing ? statusTone(workload.state) : undefined
+  const reason = failing ? failureReason(workload) : ''
+  const elapsed = releaseGap(workload, deployed)
   return (
-    <div className="service-instance">
-      {failing && (
-        <ServiceReason state={workload.state} text={failureReason(workload)} />
-      )}
-      <Server size={15} aria-hidden="true" />
-      <p>
-        <Link to={'/agents/' + segment(agentID)}>{machine}</Link>
-        {detailed && (
-          <span
-            className={
-              failing ? 'tone-' + statusTone(workload.state) : undefined
-            }
-          >
-            {workloadStatement(workload)}
-          </span>
+    <dl className="service-facts">
+      <Fact title="Runs on" icon={Server}>
+        <span className="service-machine">
+          <Link to={'/agents/' + segment(agentID)}>{machine}</Link>
+          {detailed && (
+            <small className={tone && 'tone-' + tone}>
+              {workloadStatement(workload)}
+            </small>
+          )}
+          {detailed && container && (
+            <small>
+              <WorkloadTime workload={workload} container={container} />
+            </small>
+          )}
+        </span>
+        {container && (
+          <ContainerLinks path={containerPath(container)} machine={machine} />
         )}
-        {detailed && container && (
+      </Fact>
+      {reason && (
+        <Fact title="Reason" icon={CircleAlert} tone={tone}>
+          <span>{reason}</span>
+        </Fact>
+      )}
+      {deployed && elapsed > 0 && (
+        <Fact title="First failed" icon={Rocket}>
           <span>
-            <WorkloadTime workload={workload} container={container} />
+            <AfterRelease elapsed={elapsed} release={deployed} />
           </span>
-        )}
-      </p>
-      {path && (
-        <nav aria-label={'Container on ' + machine}>
-          <Link className="button small" to={path + '?tab=Logs'}>
-            <ScrollText size={14} />
-            Logs
-          </Link>
-          <Link className="button small" to={path + '?tab=Overview'}>
-            <Container size={14} />
-            Open container
-          </Link>
-        </nav>
+        </Fact>
       )}
-    </div>
+      {checked && container && (
+        <ServiceHealthFact
+          container={container}
+          checkedAt={workload.check?.checked_at}
+        />
+      )}
+    </dl>
+  )
+}
+
+function ContainerLinks({ path, machine }: { path: string; machine: string }) {
+  return (
+    <nav aria-label={'Container on ' + machine}>
+      <Link className="button small" to={path + '?tab=Logs'}>
+        <ScrollText size={14} />
+        Logs
+      </Link>
+      <Link className="button small" to={path + '?tab=Overview'}>
+        <Container size={14} />
+        Open container
+      </Link>
+    </nav>
   )
 }

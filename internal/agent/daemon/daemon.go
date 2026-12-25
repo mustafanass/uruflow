@@ -65,6 +65,9 @@ type Daemon struct {
 	jobs  map[string]*activeJob
 	jobMu sync.Mutex
 
+	checks   checkQueue
+	checkNow chan struct{}
+
 	registry   ufp.RegistryConfig
 	registryMu sync.RWMutex
 
@@ -104,6 +107,7 @@ func New(cfg *config.Config) (*Daemon, error) {
 		terminals: make(map[string]*terminalSession),
 		jobs:      make(map[string]*activeJob),
 		reporting: make(chan struct{}, 1),
+		checkNow:  make(chan struct{}, 1),
 		stop:      make(chan struct{}),
 	}
 	daemon.metricsSec.Store(int64(cfg.Server.MetricsSec))
@@ -130,6 +134,9 @@ func (d *Daemon) Run() error {
 		logger.Info("[AGENT] shutdown requested")
 		d.shutdown()
 	}()
+	if d.cfg.HasRole(ufp.RoleRunner) {
+		go d.runChecks()
+	}
 
 	for {
 		select {
@@ -191,6 +198,7 @@ func (d *Daemon) session() error {
 	d.conn = nil
 	d.sessionCtx = nil
 	d.connMu.Unlock()
+	d.checks.disconnect()
 	d.cancelStreams()
 
 	logger.Warn("[AGENT] link closed, reconnecting in %ds", d.reconnectSec.Load())

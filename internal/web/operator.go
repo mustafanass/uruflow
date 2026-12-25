@@ -53,6 +53,7 @@ type Operator interface {
 	SaveAgentReporting(ops.AgentReportingChange) (ops.AgentReportingView, error)
 	ProjectReleases(string) ([]models.Release, error)
 	ProjectChanges(string) (observe.ConfigChanges, error)
+	ServiceHealth(models.ServiceRef, models.CheckRange) (models.CheckHistory, error)
 	Release(string) (*models.Release, error)
 	Images(context.Context) (models.ImageCatalog, error)
 	Image(context.Context, string, string) (models.Image, error)

@@ -1,4 +1,11 @@
-import { Agent, Container, Metrics, Project, Release } from '@/shared/types'
+import {
+  Agent,
+  Container,
+  Metrics,
+  Project,
+  Release,
+  ServiceCheck,
+} from '@/shared/types'
 
 export interface Alert {
   project?: string
@@ -57,6 +64,7 @@ export interface Snapshot {
   empty_placements: Record<string, EmptyPlacement[]>
   project_states: Record<string, string>
   config_states: Record<string, ConfigState>
+  checks: ServiceCheck[]
 }
 export interface Sample {
   at: number

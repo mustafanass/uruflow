@@ -1,20 +1,19 @@
-import type { ReactNode } from 'react'
-
 import {
+  ArrowRight,
   CornerLeftUp,
   CornerRightDown,
   EthernetPort,
   Gauge,
   GitCommitHorizontal,
   HardDrive,
-  type LucideIcon,
   Network,
 } from 'lucide-react'
 
-import type { Project, Release, Service } from '@/shared/types'
+import type { Mount, Project, Release, Service } from '@/shared/types'
 import { bytes, ports } from '@/shared/utils'
 
 import { shortCommit } from '../releases/release-summary'
+import { Fact } from './Fact'
 import { isServiceFailing, type ProjectService } from './project-service'
 
 export function ServiceFacts({
@@ -33,72 +32,81 @@ export function ServiceFacts({
   if (!definition) {
     return null
   }
-  const source = sourceTags(definition, project, deployed, name)
-  const limits = limitTags(definition)
+  const { depends_on: needs = [], volumes = [] } = definition
+  const networks = networkNames(definition).join(', ')
+  const limits = resourceLimits(definition).join(', ')
+  const source = deployedSource(definition, project, deployed, name)
   return (
     <dl className="service-facts">
-      <Fact title="Needs" icon={CornerLeftUp}>
-        {definition.depends_on?.map((dependency) => (
-          <RelatedService
-            key={dependency.service}
-            service={services.get(dependency.service)}
-            condition={dependency.condition}
-            onOpen={onOpen}
-          />
-        ))}
-      </Fact>
-      <Fact title="Needed by" icon={CornerRightDown}>
-        {neededBy.map((dependent) => (
-          <RelatedService
-            key={dependent}
-            service={services.get(dependent)}
-            onOpen={onOpen}
-          />
-        ))}
-      </Fact>
-      <Fact title="Ports" icon={EthernetPort}>
-        {definition.ports?.length ? tags([ports(definition.ports)]) : null}
-      </Fact>
-      <Fact title="Networks" icon={Network}>
-        {tags(networkNames(definition))}
-      </Fact>
-      <Fact title="Volumes" icon={HardDrive}>
-        {tags(volumeNames(definition))}
-      </Fact>
-      <Fact title="Limits" icon={Gauge}>
-        {tags(limits)}
-      </Fact>
-      <Fact title="Source" icon={GitCommitHorizontal}>
-        {tags(source)}
-      </Fact>
+      {needs.length > 0 && (
+        <Fact title="Needs" icon={CornerLeftUp}>
+          {needs.map((dependency) => (
+            <RelatedService
+              key={dependency.service}
+              service={services.get(dependency.service)}
+              condition={dependency.condition}
+              onOpen={onOpen}
+            />
+          ))}
+        </Fact>
+      )}
+      {neededBy.length > 0 && (
+        <Fact title="Needed by" icon={CornerRightDown}>
+          {neededBy.map((dependent) => (
+            <RelatedService
+              key={dependent}
+              service={services.get(dependent)}
+              onOpen={onOpen}
+            />
+          ))}
+        </Fact>
+      )}
+      {!!definition.ports?.length && (
+        <Fact title="Ports" icon={EthernetPort}>
+          <span>{ports(definition.ports)}</span>
+        </Fact>
+      )}
+      {networks && (
+        <Fact title="Networks" icon={Network}>
+          <span>{networks}</span>
+        </Fact>
+      )}
+      {limits && (
+        <Fact title="Limits" icon={Gauge}>
+          <span>{limits}</span>
+        </Fact>
+      )}
+      {source && (
+        <Fact title="Source" icon={GitCommitHorizontal}>
+          <span>{source}</span>
+        </Fact>
+      )}
+      {volumes.length > 0 && (
+        <Fact title="Volumes" icon={HardDrive}>
+          <Volumes volumes={volumes} />
+        </Fact>
+      )}
     </dl>
   )
 }
 
-function Fact({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string
-  icon: LucideIcon
-  children: ReactNode[] | null | undefined
-}) {
-  if (!children?.length) {
-    return null
-  }
+function Volumes({ volumes }: { volumes: Mount[] }) {
   return (
-    <div>
-      <Icon size={15} aria-hidden="true" />
-      <dt>{title}</dt>
-      <dd className="tag-list">{children}</dd>
-    </div>
+    <ul className="service-volumes">
+      {volumes.map((volume) => (
+        <li key={volume.target}>
+          <span>{volume.source || 'tmpfs'}</span>
+          <ArrowRight size={13} role="img" aria-label="mounted at" />
+          <span>{volume.target}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 function RelatedService({
   service,
-  condition = '',
+  condition,
   onOpen,
 }: {
   service: ProjectService | undefined
@@ -108,24 +116,15 @@ function RelatedService({
   if (!service) {
     return null
   }
-  const failing = isServiceFailing(service)
   return (
     <button
-      className={'tag' + (failing ? ' tone-bad' : '')}
+      className={isServiceFailing(service) ? 'tone-bad' : undefined}
       onClick={() => onOpen(service.name)}
     >
       {service.label}
       {condition && <small>once {condition}</small>}
     </button>
   )
-}
-
-function tags(values: string[]) {
-  return values.map((value) => (
-    <span className="tag" key={value}>
-      {value}
-    </span>
-  ))
 }
 
 function networkNames(definition: Service) {
@@ -136,13 +135,7 @@ function networkNames(definition: Service) {
   return names
 }
 
-function volumeNames(definition: Service) {
-  return (definition.volumes || []).map(
-    (volume) => volume.source + ' → ' + volume.target,
-  )
-}
-
-function limitTags({ resources }: Service) {
+function resourceLimits({ resources }: Service) {
   const limits: string[] = []
   if (resources?.cpus) {
     limits.push(resources.cpus + ' CPU')
@@ -153,18 +146,16 @@ function limitTags({ resources }: Service) {
   return limits
 }
 
-function sourceTags(
+function deployedSource(
   definition: Service,
   project: Project,
   deployed: Release | undefined,
   name: string,
 ) {
   if (definition.image) {
-    return []
+    return ''
   }
   const commit = deployed?.commits?.[name] || deployed?.commit
-  return [
-    definition.branch || project.branch || '',
-    commit ? shortCommit(commit) : '',
-  ].filter(Boolean)
+  const branch = definition.branch || project.branch || ''
+  return commit ? `${branch} ${shortCommit(commit)}`.trim() : branch
 }

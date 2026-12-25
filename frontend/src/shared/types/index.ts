@@ -1,4 +1,5 @@
 export type * from './common'
+export type * from './health'
 export type * from './observation'
 export type * from './project'
 export type * from './release'

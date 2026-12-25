@@ -2,7 +2,7 @@
 
 UFP is URUFLOW's persistent, bidirectional server-agent protocol. It carries instructions, acceptance responses, status, logs and observations over TLS. Browser traffic uses the operator HTTP API and SSE instead.
 
-This is the wire reference for contributors. URUFLOW 3.2.1 uses UFP frame version `0x04`.
+This is the wire reference for contributors. URUFLOW 3.3.0 uses UFP frame version `0x04`.
 
 ## Transport and framing
 
@@ -113,10 +113,13 @@ The server checks enrolled roles before dispatch. Agents independently reject me
 | -------------- | ----------------- | ------------------------------------------------------------- |
 | Server → agent | `registry.config` | Registry address, credentials and CA                          |
 | Server → agent | `agent.config`    | Report interval and reconnect delay set by administrators     |
+| Server → agent | `checks.config`   | Services the runner tests, with their probes                  |
+| Server → agent | `checks.receipt`  | Last check result the server stored                           |
 | Agent → server | `registry.ready`  | Registry trust and required login applied                     |
 | Agent → server | `job.log`         | Build or release output                                       |
 | Agent → server | `job.status`      | Job identity, stage, status, messages and resulting artifacts |
 | Agent → server | `metrics.push`    | Host samples and managed container inventory                  |
+| Agent → server | `checks.report`   | Health check results the server has not confirmed yet         |
 | Agent → server | `container.log`   | Output or completion for a log viewer                         |
 | Agent → server | `terminal.output` | Output or completion for a terminal session                   |
 
@@ -135,6 +138,14 @@ A successful release-stage status may include `containers`, mapping each long-ru
 Container reports carry full identities, state and health, statistics availability, CPU and memory usage, traffic, PID and block-I/O counters. Optional `details` includes release and role labels, image identity, timestamps, exit and OOM state, networks, ports, mounts and health probes. Environment values are excluded from collected details.
 
 Agents read each container with a single Docker sample and derive CPU usage from the previous report's counters. A container's first report after the agent starts, or after its counters reset, marks statistics unavailable. An unavailable sample is not a zero reading. The server and browser preserve this distinction when deriving health and charts.
+
+### Service checks
+
+`checks.config` carries the complete list of services a runner tests, and is sent again only when that list changes. The server builds it from the runner's last successful releases: every long-running service with an `http`, `tcp` or `command` healthcheck, without services that were stopped. The runner tests the list once a minute, at most four services at a time, and skips a project while one of its jobs runs. For `command` it reads the health Docker already measured.
+
+`checks.report` carries up to 500 results, each with an increasing `sequence`, the project and service, `checked_at`, an `outcome` of `passed`, `failed` or `not_running`, `latency_ms` when measured and a short `error`. The runner keeps up to 10,000 unconfirmed results in memory and sends them again until `checks.receipt` returns their `sequence`, so a short disconnect loses nothing. The server ignores results it already stored and results for services outside the current list.
+
+The server sends `checks.config` only to agents that report version 3.3.0 or later, and a runner sends results only after it received a list on the current connection. Older peers therefore never see these topics.
 
 ### Container log viewers
 
@@ -174,7 +185,7 @@ The read loop answers `PING` with `PONG`. On disconnect, the agent cancels in-fl
 | Unknown event topic or unexpected frame type | Connection error            |
 | Unknown response ID                          | Ignored                     |
 
-The product version and frame version serve different purposes. `3.2.1` identifies the application release; `0x04` identifies this wire contract. Optional observation and log-viewer fields are additive. Changes to required behavior need coordinated peer support, and incompatible frame or message semantics require a protocol-version decision.
+The product version and frame version serve different purposes. `3.3.0` identifies the application release; `0x04` identifies this wire contract. Optional observation and log-viewer fields are additive. Changes to required behavior need coordinated peer support, and incompatible frame or message semantics require a protocol-version decision.
 
 Keep `internal/ufp` independent of other repository packages. Preserve ordered events, correlated requests, role enforcement and the acceptance/completion distinction. Update this page and contract tests in the same change as the wire code.
 

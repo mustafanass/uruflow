@@ -64,17 +64,26 @@ The agent needs its Docker socket, local state and log paths, and permission to 
 
 A problem raises an alert only when it lasts:
 
-| Problem                    | Warning | Critical | Raised after |
-| -------------------------- | ------- | -------- | ------------ |
-| A container is not running |         | Always   | 30 seconds   |
-| An agent is offline        |         | Always   | 90 seconds   |
-| Disk                       | 85%     | 95%      | 2 minutes    |
-| Memory                     | 90%     | 95%      | 2 minutes    |
-| CPU                        | 80%     | 90%      | 5 minutes    |
+| Problem                          | Warning | Critical | Raised after      |
+| -------------------------------- | ------- | -------- | ----------------- |
+| A container is not running       |         | Always   | 30 seconds        |
+| A service fails its health check |         | Always   | 3 checks in a row |
+| An agent is offline              |         | Always   | 90 seconds        |
+| Disk                             | 85%     | 95%      | 2 minutes         |
+| Memory                           | 90%     | 95%      | 2 minutes         |
+| CPU                              | 80%     | 90%      | 5 minutes         |
 
 One problem keeps one alert, even when it moves between warning and critical. The alert resolves by itself once the problem has been gone for a minute.
 
-A project you stopped, a release in progress and a restart from the workspace raise nothing. A container that runs but fails its health check raises no alert either; it appears under **Needs attention**.
+A project you stopped, a release in progress and a restart from the workspace raise nothing. When a container is not running, that is the only alert; its health check adds no second one. When an agent is offline, its services are unknown, not failed, and only the agent raises an alert.
+
+## Service health
+
+Each runner keeps testing its services after a deploy, once a minute, with the `healthcheck` from their project YAML. There is nothing to set up. Services without one, and those with `running`, only show whether their container runs.
+
+A service is down after three failed checks in a row and works again after two good ones. An open service on its project page shows the last 24 hours on each machine. **Health** on its container page shows 24 hours or 30 days: how many checks passed, how fast the service answered, and its failures over the last two days. Results stay on the runner while the server cannot be reached and arrive when it reconnects; restarting the agent during that time loses them.
+
+The server keeps single results for two days and hourly totals for a year, in `observe.db`. Runners need agent 3.3.0 or later, and their clocks must agree with the server's within a few minutes.
 
 ## State and logs
 
@@ -83,6 +92,7 @@ The server data directory contains:
 ```text
 /var/lib/uruflow/
   uruflow.db
+  observe.db               health check history
   uruflow.log
   web-setup-token          present before first administrator setup
   pki/
@@ -120,6 +130,7 @@ Keep one coordinated backup set containing:
 | `config.yaml` and `defaults.yaml` | Listener settings, credentials and shared variables             |
 | Entire `projects/` directory      | Authoritative YAML and variable overlays                        |
 | `uruflow.db`                      | Enrollment, access, release history, audit and encrypted values |
+| `observe.db`                      | Health check history; optional, the server starts a new one     |
 | Entire `pki/` directory           | CA identity, registry trust and secret encryption key           |
 | Entire `registry/` directory      | Recorded deployment artifacts                                   |
 

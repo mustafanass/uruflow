@@ -301,7 +301,7 @@ func TestAgentThatNeverReturnsAfterAServerStartRaisesAnAlert(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	restarted := NewServer(server.cfg, store)
+	restarted := NewServer(server.cfg, store, server.checks)
 	restarted.offlineGrace = 50 * time.Millisecond
 	if err := restarted.Start(); err != nil {
 		t.Fatal(err)

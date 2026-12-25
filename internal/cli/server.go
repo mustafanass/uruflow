@@ -123,8 +123,13 @@ func runServer(*cobra.Command, []string) error {
 		return err
 	}
 	defer store.Close()
+	checks, err := sqlite.NewCheckStore(cfg.CheckDatabasePath())
+	if err != nil {
+		return err
+	}
+	defer checks.Close()
 
-	server, err := api.NewServer(cfg, store)
+	server, err := api.NewServer(cfg, store, checks)
 	if err != nil {
 		return err
 	}

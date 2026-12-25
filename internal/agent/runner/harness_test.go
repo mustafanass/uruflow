@@ -45,6 +45,7 @@ type fakeEngine struct {
 	listed         []docker.Container
 	deleted        []string
 	state          *docker.State
+	stateErr       error
 	jobLogs        int
 	streamLogID    string
 	streamLogTail  int
@@ -91,6 +92,9 @@ func (f *fakeEngine) WaitReady(context.Context, string, time.Duration, time.Dura
 	return f.waitReadyErr
 }
 func (f *fakeEngine) State(context.Context, string) (*docker.State, error) {
+	if f.stateErr != nil {
+		return nil, f.stateErr
+	}
 	if f.state != nil {
 		return f.state, nil
 	}

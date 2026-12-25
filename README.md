@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="internal/version/version.go"><img src="https://img.shields.io/badge/version-v3.2.1-2DD4BF?style=flat-square" alt="source version 3.2.1"></a>
+  <a href="internal/version/version.go"><img src="https://img.shields.io/badge/version-v3.3.0-2DD4BF?style=flat-square" alt="source version 3.3.0"></a>
   <a href="https://github.com/mustafanass/uruflow/actions/workflows/quality.yml"><img src="https://img.shields.io/github/actions/workflow/status/mustafanass/uruflow/quality.yml?branch=main&style=flat-square&label=quality" alt="quality"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-mit-2DD4BF?style=flat-square" alt="license"></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/go-1.25.13-00ADD8?style=flat-square" alt="go"></a>
@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/uruflow-demo.gif" width="960" alt="URUFLOW demo: every machine and project on one page, a project opened in place, what a service needs, a reviewed YAML change, what will change before a deploy, a release followed live, and a failed release that brings the old version back.">
+  <img src="assets/uruflow-demo.gif" width="960" alt="URUFLOW demo: every machine and project on one page, a project opened in place, what a service needs, a reviewed YAML change, what will change before a deploy, a release followed live, a failed release that brings the old version back, and a running service that stops working, with the reason, the release and 30 days of health history.">
 </p>
 
-<p align="center"><sub>Recorded on URUFLOW 3.2.0 with example projects, one server, one builder and three runners. <a href="assets/uruflow-demo.mp4">Watch the longer video (MP4, 71 s)</a></sub></p>
+<p align="center"><sub>Recorded on URUFLOW 3.3.0 with example projects and sample health history, one server, one builder and three runners. <a href="assets/uruflow-demo.mp4">Watch the longer video (MP4, 73 s)</a></sub></p>
 
 <br>
 
@@ -41,6 +41,7 @@ their hosts.
 - **Deploy on push.** Enable a repository and branch per project; each push releases its exact commit.
 - **Restore without rebuilding.** Create a new release from a successful release's recorded images and specification.
 - **See where things run.** The first page maps every machine, project and container, shows what is broken, and marks saved changes that are not deployed yet.
+- **Know when a service stops working.** Agents keep testing each health check after the deploy; you see the history and get an alert.
 - **Inspect the result.** Follow release progress, runner outcomes, resource use and reconnecting log streams.
 - **Control access.** Administrator, operator and viewer roles, project grants, audit records and encrypted secrets. Agents connect over TLS 1.3 UFP with HMAC authentication.
 
@@ -71,12 +72,12 @@ their hosts.
 The server and runners need Docker Engine and socket access. Builders also need Git, the Docker
 CLI and access to their source repositories.
 
-### Download v3.2.1
+### Download v3.3.0
 
 Choose `amd64` for x86-64 or `arm64` for ARM64. Each archive contains one binary, its service unit and the license.
 
 ```sh
-version=3.2.1
+version=3.3.0
 arch=amd64
 binary=uruflow
 archive="$binary-$version-linux-$arch.tar.gz"
@@ -95,7 +96,7 @@ On builder and runner hosts, set `binary=uruflow-agent` to download and install 
 Use the Go version in [go.mod](go.mod), Node.js 24, npm and a C compiler for SQLite:
 
 ```sh
-git clone --branch v3.2.1 --depth 1 https://github.com/mustafanass/uruflow.git
+git clone --branch v3.3.0 --depth 1 https://github.com/mustafanass/uruflow.git
 cd uruflow
 make build
 sudo install -m 0755 build/uruflow /usr/local/bin/uruflow

@@ -1,0 +1,119 @@
+.service-health-body {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-height: 130px;
+  padding: 18px 22px 20px;
+}
+.health-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  margin: 0;
+}
+.health-figures > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.health-figures dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.health-figures dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.health-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+}
+.health-strip > span {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--good-border);
+  border-radius: 1px;
+}
+.health-strip > .is-empty {
+  height: 2px;
+  background: var(--border);
+}
+.health-strip > span:hover {
+  opacity: 0.7;
+}
+.health-strip i {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--danger-fill);
+}
+.health-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.health-axis > :nth-child(2) {
+  color: var(--text);
+  text-align: center;
+}
+.health-axis > :not(:nth-child(2)) {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .health-axis:has(> :nth-child(2):not(:empty)) {
+    justify-content: center;
+  }
+  .health-axis:has(> :nth-child(2):not(:empty)) > :not(:nth-child(2)) {
+    display: none;
+  }
+}
+.health-failures svg {
+  color: var(--bad);
+}
+.health-failures h3 {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.health-failures ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.health-failures li {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto 80px;
+  align-items: center;
+  gap: 10px;
+}
+.health-failures li > span:first-of-type {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.health-failures time {
+  text-align: right;
+}
+.release-gap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.release-gap > svg {
+  flex: none;
+}

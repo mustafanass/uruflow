@@ -37,6 +37,7 @@ Dependency installation may fetch packages. The deterministic tests themselves m
 | Framing, handshake, role and payload contract                    | `internal/ufp`, with link composition in `internal/link` |
 | Persistence, migrations, revisions and reconciliation            | `internal/storage/sqlite`                                |
 | Agent job coordination and runtime policy                        | `internal/agent`                                         |
+| Service checks: probes, results, history and alerts              | `internal/agent`, `internal/logic` and `internal/link`   |
 | Browser layout persistence and presentation rules                | `frontend/tests`                                         |
 | Docker, registry and real replacement behavior                   | Explicit integration and live tests                      |
 

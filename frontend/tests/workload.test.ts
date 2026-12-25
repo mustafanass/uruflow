@@ -30,6 +30,7 @@ const snapshot = {
     { id: 'lost', status: 'offline' },
   ],
   projects: [shop],
+  checks: [],
 } as unknown as Snapshot
 
 function workload(values: Partial<Container> = {}) {

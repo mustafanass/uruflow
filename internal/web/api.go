@@ -46,6 +46,7 @@ func (h *Handler) routes(router *gin.Engine) {
 	projects.POST("/reload", h.requireRole("operator"), h.reloadProjects)
 	projects.DELETE("/:name", h.requireRole("admin"), h.deleteProject)
 	projects.Match([]string{"GET", "HEAD"}, "/:name/releases", h.projectReleases)
+	projects.Match([]string{"GET", "HEAD"}, "/:name/health", h.serviceHealth)
 	documents := projects.Group("/:name", h.requireRole("operator"))
 	documents.Match([]string{"GET", "HEAD"}, "/configuration", h.getProjectDocument)
 	documents.PUT("/configuration", h.saveProjectDocument)
