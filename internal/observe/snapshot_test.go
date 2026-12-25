@@ -120,6 +120,55 @@ func TestSavedPlacementsWaitForADeployWithoutDegradingTheProject(t *testing.T) {
 	}
 }
 
+func TestFinishedJobSurvivesAFailedDeploy(t *testing.T) {
+	now := time.Now()
+	running := models.Project{Name: "shop", Runners: []string{"r"}, Services: []models.Service{
+		{Name: "web", Image: "web:1"}, {Name: "migrate", Image: "web:1", Mode: models.ServiceModeJob},
+	}}
+	withNewJob := running
+	withNewJob.Services = append([]models.Service{{Name: "import", Image: "web:2", Mode: models.ServiceModeJob}}, running.Services...)
+	withNewRunner := running
+	withNewRunner.Runners = []string{"r", "added"}
+	migrateAsService := running
+	migrateAsService.Services = []models.Service{{Name: "web", Image: "web:1"}, {Name: "migrate", Image: "web:1"}}
+	metrics := &models.Metrics{CollectedAt: now, ContainersAvailable: true}
+	webOn := func(runner string) models.Container {
+		return models.Container{ID: "web-" + runner, AgentID: runner, Project: "shop", Service: "web", State: "running", ObservedAt: now}
+	}
+	for _, scenario := range []struct {
+		name     string
+		status   models.Status
+		deployed models.Project
+		released map[string]models.Project
+		runtime  []models.Container
+		want     string
+	}{
+		{name: "failed deploy", status: models.StatusFailed, deployed: running, released: map[string]models.Project{"shop": running}, runtime: []models.Container{webOn("r")}, want: "running"},
+		{name: "skipped deploy", status: models.StatusSkipped, deployed: running, released: map[string]models.Project{"shop": running}, runtime: []models.Container{webOn("r")}, want: "running"},
+		{name: "old containers not restored", status: models.StatusFailed, deployed: running, released: map[string]models.Project{"shop": running}, want: "degraded"},
+		{name: "first deploy failed", status: models.StatusFailed, deployed: running, runtime: []models.Container{webOn("r")}, want: "degraded"},
+		{name: "job added by the failed deploy", status: models.StatusFailed, deployed: withNewJob, released: map[string]models.Project{"shop": running}, runtime: []models.Container{webOn("r")}, want: "degraded"},
+		{name: "runner added by the failed deploy", status: models.StatusFailed, deployed: withNewRunner, released: map[string]models.Project{"shop": running}, runtime: []models.Container{webOn("r"), webOn("added")}, want: "degraded"},
+		{name: "service turned into a job by the failed deploy", status: models.StatusFailed, deployed: running, released: map[string]models.Project{"shop": migrateAsService}, runtime: []models.Container{webOn("r")}, want: "degraded"},
+	} {
+		s := Snapshot{
+			At:         now,
+			Agents:     []models.Agent{{ID: "r", Status: models.AgentOnline, Metrics: metrics}, {ID: "added", Status: models.AgentOnline, Metrics: metrics}},
+			Releases:   []models.Release{{Project: "shop", Status: scenario.status, Spec: scenario.deployed}},
+			Containers: scenario.runtime,
+		}
+		s.MarkReleased(scenario.released)
+		if got := s.ProjectState(scenario.deployed); got != scenario.want {
+			t.Fatalf("%s = %s, want %s", scenario.name, got, scenario.want)
+		}
+	}
+	s := Snapshot{At: now, Agents: []models.Agent{{ID: "r", Status: models.AgentOnline, Metrics: metrics}}, Releases: []models.Release{{Project: "shop", Status: models.StatusReleasing, Spec: running}}}
+	s.MarkReleased(map[string]models.Project{"shop": running})
+	if got := s.ExpectedState(running, running.Services[1], "r"); got != "deploying" {
+		t.Fatalf("job during a deploy = %s", got)
+	}
+}
+
 func TestStoppedOnPurposeIsNotDegraded(t *testing.T) {
 	now := time.Now()
 	p := models.Project{Name: "shop", Runners: []string{"r"}, Services: []models.Service{

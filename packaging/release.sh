@@ -45,7 +45,7 @@ for arch in amd64 arm64; do
     CGO_ENABLED=1 GOOS=linux GOARCH="$arch" CC="zig cc -target $target" \
       go build -trimpath -buildvcs=false \
       -tags netgo,osusergo,sqlite_omit_load_extension \
-      -ldflags '-s -w -linkmode external -extldflags=-static' \
+      -ldflags '-s -w -linkmode external "-extldflags=-static -s"' \
       -o "$bundle/$binary" "$package"
     COPYFILE_DISABLE=1 tar --no-xattrs --no-acls -C "$bundle" -cf "$staging/bundle.tar" "$binary" LICENSE packaging
     gzip -n -c "$staging/bundle.tar" > "$staging/assets/$artifact.tar.gz"

@@ -61,7 +61,12 @@ type Snapshot struct {
 	Registry        string                 `json:"registry"`
 	RegistryAddress string                 `json:"registry_address"`
 
-	stopped map[stoppedKey]bool
+	stopped  map[stoppedKey]bool
+	released map[string]models.Project
+}
+
+func (s *Snapshot) MarkReleased(definitions map[string]models.Project) {
+	s.released = definitions
 }
 
 func (s *Snapshot) MarkStopped(services []models.StoppedService) {
@@ -291,12 +296,8 @@ func (s Snapshot) ExpectedState(p models.Project, service models.Service, runner
 	if !includesPlacement(latest.Spec, service.Name, runner) {
 		return "undeployed"
 	}
-	if service.EffectiveMode() == models.ServiceModeJob && latest.Status == models.StatusSucceeded {
-		for _, old := range latest.Spec.ServiceList() {
-			if old.Name == service.Name && old.EffectiveMode() == models.ServiceModeJob {
-				return "completed"
-			}
-		}
+	if service.EffectiveMode() == models.ServiceModeJob && s.jobFinished(latest, service.Name, runner) {
+		return "completed"
 	}
 	a := s.Agent(runner)
 	if a == nil || a.Metrics == nil || !a.Metrics.ContainersAvailable || !s.Fresh(runner, a.Metrics.CollectedAt) {
@@ -309,6 +310,29 @@ func (s Snapshot) ExpectedState(p models.Project, service models.Service, runner
 		return stateStopped
 	}
 	return "missing"
+}
+
+func (s Snapshot) jobFinished(latest *models.Release, service, runner string) bool {
+	if !latest.Status.Done() {
+		return false
+	}
+	released := latest.Spec
+	if latest.Status != models.StatusSucceeded {
+		restored, found := s.released[latest.Project]
+		if !found {
+			return false
+		}
+		released = restored
+	}
+	if !includesPlacement(released, service, runner) {
+		return false
+	}
+	for _, candidate := range released.ServiceList() {
+		if candidate.Name == service {
+			return candidate.EffectiveMode() == models.ServiceModeJob
+		}
+	}
+	return false
 }
 
 func (s Snapshot) FindEmptyPlacements(p models.Project) []Placement {

@@ -75,6 +75,7 @@ func (e *Engine) Snapshot(ctx context.Context) (observe.Snapshot, error) {
 	if releaseErr != nil {
 		return s, releaseErr
 	}
+	s.MarkReleased(releasedSpecs)
 	if s.Alerts, err = store.ListActiveAlerts(); err != nil {
 		return s, err
 	}
