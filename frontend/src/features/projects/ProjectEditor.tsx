@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 
-import { diffLines } from 'diff'
 import { Save } from 'lucide-react'
 
 import { APIError, api, segment } from '@/shared/api'
@@ -13,6 +12,7 @@ import {
   Panel,
   Spinner,
 } from '@/shared/ui'
+import { DiffView } from '@/shared/ui/DiffView'
 import { errorText } from '@/shared/utils'
 
 const CodeEditor = lazy(() => import('@/shared/ui/CodeEditor'))
@@ -35,6 +35,7 @@ export function ProjectEditor({
   const [diff, setDiff] = useState(false)
   const [conflict, setConflict] = useState(false)
   const changed = !!data && content !== data.content
+  const savedText = variables ? 'Saved variables' : 'Saved configuration'
   const editorKey = project.name + (variables ? '/variables' : '/configuration')
   useEffect(() => {
     if (data) {
@@ -68,13 +69,13 @@ export function ProjectEditor({
       setContent(saved.content)
       setDirty(false, editorKey)
       notify(variables ? 'Project variables saved' : 'Configuration saved')
-    } catch (e) {
+    } catch (cause) {
       setFailure(
-        e instanceof APIError && e.status === 409
+        cause instanceof APIError && cause.status === 409
           ? 'This file changed on the server. Copy your edits, then load the latest version before saving.'
-          : errorText(e),
+          : errorText(cause),
       )
-      setConflict(e instanceof APIError && e.status === 409)
+      setConflict(cause instanceof APIError && cause.status === 409)
     } finally {
       setSaving(false)
     }
@@ -111,7 +112,7 @@ export function ProjectEditor({
           <button
             className={'button small ' + (diff ? 'pressed' : '')}
             disabled={!changed}
-            onClick={() => setDiff((v) => !v)}
+            onClick={() => setDiff((value) => !value)}
           >
             Review changes
           </button>
@@ -161,24 +162,7 @@ export function ProjectEditor({
         </div>
       )}
       {diff ? (
-        <pre className="diff-view">
-          {diffLines(data.content, content).map((part, i) => (
-            <span
-              key={i}
-              className={part.added ? 'added' : part.removed ? 'removed' : ''}
-            >
-              {part.value.split('\n').map((line, j) =>
-                line ? (
-                  <span key={j}>
-                    {part.added ? '+ ' : part.removed ? '- ' : '  '}
-                    {line}
-                    {'\n'}
-                  </span>
-                ) : null,
-              )}
-            </span>
-          ))}
-        </pre>
+        <DiffView before={data.content} after={content} />
       ) : (
         <Suspense fallback={<Spinner label="Loading editor…" />}>
           <CodeEditor
@@ -191,13 +175,7 @@ export function ProjectEditor({
         </Suspense>
       )}
       <div className="editor-footer">
-        <span>
-          {changed
-            ? 'Unsaved changes'
-            : variables
-              ? 'Saved variables'
-              : 'Saved configuration'}
-        </span>
+        <span>{changed ? 'Unsaved changes' : savedText}</span>
         <span>Save first, then deploy.</span>
       </div>
     </Panel>

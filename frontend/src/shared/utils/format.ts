@@ -12,7 +12,7 @@ export function bytes(value: number | null | undefined): string {
     return 'Unavailable'
   }
   if (value < 1024) {
-    return `${value} B`
+    return `${Math.round(value)} B`
   }
   const unit = Math.min(4, Math.floor(Math.log(value) / Math.log(1024)))
   return `${(value / 1024 ** unit).toFixed(1)} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit]}`
@@ -88,20 +88,34 @@ export function fresh(agent: Agent | undefined, at?: string): boolean {
       Math.max(30, (agent.metrics?.metrics_sec || 10) * 3) * 1000
   )
 }
-export function containerState(c: Container, snapshot: Snapshot): string {
-  const agent = snapshot.agents.find((a) => a.id === c.agent_id)
-  if (!fresh(agent, c.observed_at)) {
+export function containerState(
+  container: Container,
+  snapshot: Snapshot,
+): string {
+  const agent = snapshot.agents.find(
+    (candidate) => candidate.id === container.agent_id,
+  )
+  if (!fresh(agent, container.observed_at)) {
     return 'unknown'
   }
-  const p = snapshot.projects.find((p) => p.name === c.project)
-  const job = p && services(p).find((s) => s.name === c.service)?.mode === 'job'
-  if (c.state === 'exited' && job && c.details?.exit_code === 0) {
+  const project = snapshot.projects.find(
+    (candidate) => candidate.name === container.project,
+  )
+  const job =
+    project &&
+    services(project).find((service) => service.name === container.service)
+      ?.mode === 'job'
+  if (
+    container.state === 'exited' &&
+    job &&
+    container.details?.exit_code === 0
+  ) {
     return 'completed'
   }
-  return c.state === 'running' &&
-    ['healthy', 'unhealthy', 'starting'].includes(c.health)
-    ? c.health
-    : c.state
+  return container.state === 'running' &&
+    ['healthy', 'unhealthy', 'starting'].includes(container.health)
+    ? container.health
+    : container.state
 }
 export function services(project: Project): Service[] {
   return project.services?.length
@@ -121,14 +135,17 @@ export function ports(values?: Service['ports']): string {
   return (
     values
       ?.map(
-        (p) =>
-          `${p.host_ip ? p.host_ip + ':' : ''}${p.host}:${p.container}${p.protocol && p.protocol !== 'tcp' ? '/' + p.protocol : ''}`,
+        (port) =>
+          `${port.host_ip ? port.host_ip + ':' : ''}${port.host}:${port.container}${port.protocol && port.protocol !== 'tcp' ? '/' + port.protocol : ''}`,
       )
       .join(', ') || 'None published'
   )
 }
 export function short(value: string | undefined, max = 12): string {
-  return value ? (value.length > max ? value.slice(0, max) + '…' : value) : '—'
+  if (!value) {
+    return '—'
+  }
+  return value.length > max ? value.slice(0, max) + '…' : value
 }
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'The request failed.'

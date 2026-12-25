@@ -134,7 +134,7 @@ A successful release-stage status may include `containers`, mapping each long-ru
 
 Container reports carry full identities, state and health, statistics availability, CPU and memory usage, traffic, PID and block-I/O counters. Optional `details` includes release and role labels, image identity, timestamps, exit and OOM state, networks, ports, mounts and health probes. Environment values are excluded from collected details.
 
-Agents read each container with a single Docker sample and derive CPU usage from the previous report's counters. A container's first report after the agent starts, or after its counters reset, marks statistics unavailable. An unavailable sample is not a zero reading. The server and browser preserve this distinction when deriving health and graphs.
+Agents read each container with a single Docker sample and derive CPU usage from the previous report's counters. A container's first report after the agent starts, or after its counters reset, marks statistics unavailable. An unavailable sample is not a zero reading. The server and browser preserve this distinction when deriving health and charts.
 
 ### Container log viewers
 

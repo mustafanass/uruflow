@@ -261,6 +261,13 @@ type Container struct {
 	StartedAt      time.Time             `json:"started_at"`
 }
 
+type StoppedService struct {
+	AgentID   string
+	Project   string
+	Service   string
+	StoppedAt time.Time
+}
+
 type Image struct {
 	Repository string    `json:"repository"`
 	Tag        string    `json:"tag"`

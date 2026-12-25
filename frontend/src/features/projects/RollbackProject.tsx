@@ -33,59 +33,65 @@ export function RollbackProject({
   const navigate = useNavigate()
   const { snapshot } = useWorkspace()
   const releases = (data || []).filter(
-    (r) =>
-      r.status === 'succeeded' &&
-      !r.artifacts_expired &&
-      (r.image || Object.keys(r.images || {}).length) &&
-      !currentRelease(snapshot, r),
+    (release) =>
+      release.status === 'succeeded' &&
+      !release.artifacts_expired &&
+      (release.image || Object.keys(release.images || {}).length) &&
+      !currentRelease(snapshot, release),
   )
-  const chosen = releases.find((r) => r.id === selected)
+  const chosen = releases.find((release) => release.id === selected)
+
+  function releaseChoice() {
+    if (loading) {
+      return <Spinner />
+    }
+    if (error) {
+      return <ErrorState message={error} retry={reload} />
+    }
+    if (!releases.length) {
+      return <EmptyState title="No successful releases to restore" />
+    }
+    return (
+      <>
+        <label>
+          Restore release
+          <select
+            value={selected}
+            onChange={(event) => setSelected(event.target.value)}
+          >
+            <option value="">Choose a successful release</option>
+            {releases.map((release) => (
+              <option value={release.id} key={release.id}>
+                {short(release.id)} · {time(release.started_at)} ·{' '}
+                {short(release.commit)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {chosen && (
+          <Facts
+            items={[
+              ['Release', <Code value={chosen.id} />],
+              ['Artifact count', Object.keys(chosen.images || {}).length || 1],
+              [
+                'Original runners',
+                chosen.targets?.map((target) => target.agent_name).join(', '),
+              ],
+              ['Source commit', <Code value={chosen.commit} />],
+            ]}
+          />
+        )}
+      </>
+    )
+  }
+
   return (
     <Modal title={'Rollback ' + project.name} onClose={onClose} locked={busy}>
       <p className="modal-description">
         Choose a successful release. URUFLOW restores its recorded configuration
         and exact service artifacts without rebuilding.
       </p>
-      {loading ? (
-        <Spinner />
-      ) : error ? (
-        <ErrorState message={error} retry={reload} />
-      ) : releases.length ? (
-        <>
-          <label>
-            Restore release
-            <select
-              value={selected}
-              onChange={(e) => setSelected(e.target.value)}
-            >
-              <option value="">Choose a successful release</option>
-              {releases.map((r) => (
-                <option value={r.id} key={r.id}>
-                  {short(r.id)} · {time(r.started_at)} · {short(r.commit)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {chosen && (
-            <Facts
-              items={[
-                ['Release', <Code value={chosen.id} />],
-                [
-                  'Artifact count',
-                  Object.keys(chosen.images || {}).length || 1,
-                ],
-                [
-                  'Original runners',
-                  chosen.targets?.map((t) => t.agent_name).join(', '),
-                ],
-                ['Source commit', <Code value={chosen.commit} />],
-              ]}
-            />
-          )}
-        </>
-      ) : (
-        <EmptyState title="No successful releases to restore" />
-      )}
+      {releaseChoice()}
       {failure && (
         <div className="inline-error" role="alert">
           {failure}
@@ -108,8 +114,8 @@ export function RollbackProject({
               )
               onClose()
               navigate('/releases/' + segment(release.id) + '?tab=Logs')
-            } catch (e) {
-              setFailure(errorText(e))
+            } catch (cause) {
+              setFailure(errorText(cause))
               setBusy(false)
             }
           }}

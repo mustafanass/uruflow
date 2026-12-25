@@ -30,7 +30,10 @@ import (
 	"github.com/mustafanass/uruflow/pkg/logger"
 )
 
-const dispatchTimeout = 30 * time.Second
+const (
+	dispatchTimeout  = 30 * time.Second
+	operationTimeout = 2*time.Minute + dispatchTimeout
+)
 
 func (p *Pipeline) rollout(release *models.Release, project *models.Project, runners []models.Agent) {
 	request, err := p.releaseRequest(release, project)
@@ -208,7 +211,15 @@ func (p *Pipeline) releaseRequest(release *models.Release, project *models.Proje
 }
 
 func (p *Pipeline) dispatch(agentID, method string, payload any) error {
-	ctx, cancel := context.WithTimeout(context.Background(), dispatchTimeout)
+	return p.request(agentID, method, payload, dispatchTimeout)
+}
+
+func (p *Pipeline) operate(agentID, method string, payload any) error {
+	return p.request(agentID, method, payload, operationTimeout)
+}
+
+func (p *Pipeline) request(agentID, method string, payload any, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	_, err := p.link.Request(ctx, agentID, method, payload)

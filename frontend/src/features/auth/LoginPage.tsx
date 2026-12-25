@@ -53,8 +53,8 @@ export default function LoginPage({
         body: { username, password },
       })
       ready(value)
-    } catch (e) {
-      setError(errorText(e))
+    } catch (failure) {
+      setError(errorText(failure))
     } finally {
       setBusy(false)
     }
@@ -117,7 +117,7 @@ export default function LoginPage({
                 autoComplete="off"
                 type="password"
                 value={token}
-                onChange={(e) => setToken(e.target.value)}
+                onChange={(event) => setToken(event.target.value)}
                 required
                 name="token"
                 spellCheck={false}
@@ -134,7 +134,7 @@ export default function LoginPage({
             <input
               autoComplete="username"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(event) => setUsername(event.target.value)}
               required
               pattern="[a-z0-9](?:[a-z0-9]|-)*"
               name="username"
@@ -149,7 +149,7 @@ export default function LoginPage({
             <PasswordInput
               autoComplete={setup ? 'new-password' : 'current-password'}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               minLength={setup ? 15 : undefined}
               maxLength={72}
               required
@@ -181,15 +181,7 @@ export default function LoginPage({
             disabled={busy}
             aria-busy={busy}
           >
-            <span aria-live="polite">
-              {busy
-                ? setup
-                  ? 'Creating administrator…'
-                  : 'Signing in…'
-                : setup
-                  ? 'Create administrator'
-                  : 'Sign in'}
-            </span>
+            <span aria-live="polite">{submitText(setup, busy)}</span>
             {busy ? (
               <LoadingIndicator small />
             ) : (
@@ -204,4 +196,11 @@ export default function LoginPage({
       </main>
     </div>
   )
+}
+
+function submitText(setup: boolean, busy: boolean) {
+  if (setup) {
+    return busy ? 'Creating administrator…' : 'Create administrator'
+  }
+  return busy ? 'Signing in…' : 'Sign in'
 }

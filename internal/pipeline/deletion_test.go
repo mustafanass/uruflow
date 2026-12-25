@@ -19,8 +19,10 @@
 package pipeline
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -88,6 +90,51 @@ func TestDeleteWaitsForAnIdleFleetAndRemovesOnlyItsOwnResources(t *testing.T) {
 	}
 	if len(cleaned) != 1 || cleaned[0] != "api" {
 		t.Fatalf("cleanup = %v", cleaned)
+	}
+	if len(h.pipeline.collect) != 0 {
+		t.Fatal("a delete that kept its images queued a layer collection")
+	}
+}
+
+func TestImageDeletionReturnsBeforeLayerCollection(t *testing.T) {
+	h := newHarness(t)
+	manifest := `{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json","config":{"digest":"sha256:` + strings.Repeat("c", 64) + `","size":2},"layers":[]}`
+	digest := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(manifest)))
+	commit := strings.Repeat("a", 40)
+	deleted := make(chan string, 1)
+	address := fakeRegistry(t, h, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/v2/uruflow/api/tags/list":
+			w.Write([]byte(`{"tags":["` + commit[:12] + `"]}`))
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/v2/uruflow/api/manifests/"):
+			w.Header().Set("Docker-Content-Digest", digest)
+			w.Write([]byte(manifest))
+		case r.Method == http.MethodDelete && r.URL.Path == "/v2/uruflow/api/manifests/"+digest:
+			deleted <- digest
+			w.WriteHeader(http.StatusAccepted)
+		default:
+			t.Errorf("unexpected registry request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+	})
+	if err := h.store.CreateRelease(&models.Release{ID: "shipped", Project: "api", Status: models.StatusSucceeded, Commit: commit,
+		Images: map[string]string{"": address + "/uruflow/api@" + digest}, StartedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := h.pipeline.Delete("api", false, true, func(*models.Project) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-deleted:
+	default:
+		t.Fatal("the project's manifest was not deleted")
+	}
+	if len(h.pipeline.collect) != 1 {
+		t.Fatal("layer collection was not queued for the maintenance loop")
+	}
+	if err := h.pipeline.reserve("next"); err != nil {
+		t.Fatalf("the registry stayed locked after the delete: %v", err)
 	}
 }
 

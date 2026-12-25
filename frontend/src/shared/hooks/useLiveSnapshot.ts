@@ -58,8 +58,9 @@ export function useLiveSnapshot(expire: () => void, username: string) {
         value.alerts ??= []
         value.activity ??= []
         value.problems ??= []
-        value.graphs ??= {}
+        value.empty_placements ??= {}
         value.project_states ??= {}
+        value.config_states ??= {}
         const record = (key: string, sample: Sample) => {
           if (!Number.isFinite(sample.at) || sample.at <= 0) {
             return
@@ -70,13 +71,13 @@ export function useLiveSnapshot(expire: () => void, username: string) {
           }
           history.current.set(key, [...values.slice(-119), sample])
         }
-        for (const a of value.agents) {
-          const m = a.metrics
-          if (m) {
-            record('agent/' + a.id, {
-              at: Date.parse(m.collected_at),
-              cpu: available(m, 'cpu') ? m.cpu_percent : null,
-              memory: available(m, 'memory') ? m.memory_used : null,
+        for (const agent of value.agents) {
+          const metrics = agent.metrics
+          if (metrics) {
+            record('agent/' + agent.id, {
+              at: Date.parse(metrics.collected_at),
+              cpu: available(metrics, 'cpu') ? metrics.cpu_percent : null,
+              memory: available(metrics, 'memory') ? metrics.memory_used : null,
             })
           }
         }
@@ -90,20 +91,23 @@ export function useLiveSnapshot(expire: () => void, username: string) {
           })
         }
         const currentContainers = new Set(
-          value.containers.map((c) => 'container/' + c.agent_id + '/' + c.id),
+          value.containers.map(
+            (container) =>
+              'container/' + container.agent_id + '/' + container.id,
+          ),
         )
         for (const key of history.current.keys())
           if (key.startsWith('container/') && !currentContainers.has(key)) {
             history.current.delete(key)
           }
-        for (const c of value.containers)
-          if (c.stats_available) {
-            record('container/' + c.agent_id + '/' + c.id, {
-              at: Date.parse(c.observed_at),
-              cpu: c.cpu_percent,
-              memory: c.memory_usage,
-              rx: c.network_rx,
-              tx: c.network_tx,
+        for (const container of value.containers)
+          if (container.stats_available) {
+            record('container/' + container.agent_id + '/' + container.id, {
+              at: Date.parse(container.observed_at),
+              cpu: container.cpu_percent,
+              memory: container.memory_usage,
+              rx: container.network_rx,
+              tx: container.network_tx,
             })
           }
         setSnapshot(value)

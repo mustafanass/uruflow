@@ -41,8 +41,8 @@ export function WebhookListener({
       )
       notify('Webhook listener updated')
       onClose()
-    } catch (e) {
-      setError(errorText(e))
+    } catch (failure) {
+      setError(errorText(failure))
       setBusy(false)
     }
   }
@@ -57,7 +57,7 @@ export function WebhookListener({
           Bind address
           <input
             value={host}
-            onChange={(e) => setHost(e.target.value)}
+            onChange={(event) => setHost(event.target.value)}
             placeholder="Server bind address"
             autoComplete="off"
             spellCheck={false}
@@ -71,7 +71,7 @@ export function WebhookListener({
             min={1}
             max={65535}
             value={port}
-            onChange={(e) => setPort(e.target.value)}
+            onChange={(event) => setPort(event.target.value)}
             required
             name="port"
           />
@@ -80,7 +80,7 @@ export function WebhookListener({
           Path
           <input
             value={path}
-            onChange={(e) => setPath(e.target.value)}
+            onChange={(event) => setPath(event.target.value)}
             pattern="/.*"
             required
             autoComplete="off"
@@ -92,7 +92,7 @@ export function WebhookListener({
           <input
             type="checkbox"
             checked={tls}
-            onChange={(e) => setTLS(e.target.checked)}
+            onChange={(event) => setTLS(event.target.checked)}
           />
           Serve HTTPS
         </label>

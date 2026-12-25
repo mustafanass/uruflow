@@ -1,24 +1,15 @@
-import { withTab } from '@/shared/utils/url'
-import { RelativeTime } from '@/shared/ui/RelativeTime'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+
+import { Download, Plus } from 'lucide-react'
+
 import { ContainerTable } from '@/features/containers/ContainerTable'
-
-import { Download, Plus, Server } from 'lucide-react'
-
-import { ResourceCell } from '@/features/agents/AgentResourceCell'
-import { EnrollAgent } from '@/features/agents/EnrollAgent'
-import { segment } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
-import {
-  Badge,
-  DataTable,
-  PageHeader,
-  Panel,
-  Spinner,
-  Tabs,
-  TabPanel,
-} from '@/shared/ui'
+import { PageHeader, Panel, Spinner, Tabs, TabPanel } from '@/shared/ui'
+import { withTab } from '@/shared/utils/url'
+
+import { AgentTable } from './AgentTable'
+import { EnrollAgent } from './EnrollAgent'
 
 export default function AgentsPage() {
   const { snapshot, canAdmin, canOperate } = useWorkspace()
@@ -63,103 +54,12 @@ export default function AgentsPage() {
       {snapshot ? (
         <TabPanel value={tab}>
           {tab === 'Containers' ? (
-            <Panel title="Fleet containers">
+            <Panel>
               <ContainerTable containers={snapshot.containers} />
             </Panel>
           ) : (
             <Panel>
-              <DataTable
-                scope="agents-page"
-                rows={snapshot.agents}
-                rowKey={(a) => a.id}
-                rowHref={(a) => '/agents/' + segment(a.id)}
-                searchText={(a) =>
-                  a.name +
-                  ' ' +
-                  a.hostname +
-                  ' ' +
-                  a.roles.join(' ') +
-                  ' ' +
-                  a.status
-                }
-                empty={
-                  canAdmin
-                    ? 'Connect your first machine'
-                    : 'No agents available'
-                }
-                emptyDetail={
-                  canAdmin
-                    ? 'Enroll a builder to build images and a runner to host your services.'
-                    : 'Your administrator can enroll agents for your projects.'
-                }
-                columns={[
-                  {
-                    key: 'name',
-                    title: 'Agent',
-                    render: (a) => (
-                      <div className="resource-title">
-                        <span className="resource-icon agent">
-                          <Server size={18} />
-                        </span>
-                        <div>
-                          <strong>{a.name}</strong>
-                          <small>
-                            {a.hostname ||
-                              a.host ||
-                              'Waiting for first connection'}
-                          </small>
-                        </div>
-                      </div>
-                    ),
-                    sort: (a) => a.name,
-                  },
-                  {
-                    key: 'role',
-                    title: 'Roles',
-                    render: (a) => (
-                      <div className="role-list">
-                        {a.roles.map((r) => (
-                          <span className="role-tag" key={r}>
-                            {r}
-                          </span>
-                        ))}
-                      </div>
-                    ),
-                  },
-                  {
-                    key: 'connection',
-                    title: 'Connection',
-                    render: (a) => <Badge value={a.status} />,
-                    sort: (a) => a.status,
-                  },
-                  {
-                    key: 'cpu',
-                    title: 'CPU',
-                    render: (a) => <ResourceCell agent={a} kind="cpu" />,
-                  },
-                  {
-                    key: 'memory',
-                    title: 'Memory',
-                    render: (a) => <ResourceCell agent={a} kind="memory" />,
-                  },
-                  {
-                    key: 'workloads',
-                    title: 'Containers',
-                    render: (a) =>
-                      snapshot.containers.filter((c) => c.agent_id === a.id)
-                        .length,
-                  },
-                  {
-                    key: 'sample',
-                    title: 'Latest sample',
-                    render: (a) => (
-                      <span className="muted nowrap">
-                        <RelativeTime value={a.metrics?.collected_at} />
-                      </span>
-                    ),
-                  },
-                ]}
-              />
+              <AgentTable snapshot={snapshot} />
             </Panel>
           )}
         </TabPanel>

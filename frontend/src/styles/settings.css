@@ -1,119 +1,156 @@
-.settings-layout {
-  display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
-
-.settings-nav {
-  position: sticky;
-  top: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.settings-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.settings-group h2 {
-  margin: 0 0 6px;
-  padding: 0 13px;
-  color: var(--muted);
+.setting-rows {
   font-size: 12px;
-  font-weight: 600;
 }
 
-.settings-nav a {
-  position: relative;
+.setting-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 10px 13px;
-  border-radius: 5px;
+  gap: 12px 14px;
+  min-height: 60px;
+  margin: 0 20px;
+  padding: 13px 0;
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--border);
+}
+
+.setting-row > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.setting-row h3,
+.setting-row label {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.setting-row p {
+  max-width: 62ch;
+  margin-top: 3px;
+  line-height: 1.6;
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.setting-row > div + div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 14px;
+  flex: 0 1 auto;
+  margin-left: 18px;
+  color: var(--text);
+}
+
+.setting-row > div + div > .button {
+  flex: none;
+}
+
+.number-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.number-setting input {
+  width: 76px;
+  padding: 8px 10px;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.setting-save {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--surface-subtle);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+}
+
+.setting-save > p {
+  margin-right: auto;
+  line-height: 1.6;
+}
+
+.setting-save > p::first-letter {
+  text-transform: uppercase;
+}
+
+.setting-save > p:not(.danger-text) {
+  color: var(--muted);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 0;
   font-size: 12px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 6px;
 }
 
-.settings-nav a:hover {
-  background: var(--surface-tint);
-  color: var(--text);
-  text-decoration: none;
+.switch > i {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  background: var(--connection);
+  border-radius: 10px;
+  transition: background-color 0.15s;
 }
 
-.settings-nav a.active {
-  background: var(--surface-tint);
-  color: var(--text);
-  font-weight: 650;
-}
-
-.settings-nav a.active:before {
+.switch > i::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--gold);
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  border-radius: 50%;
+  transition: transform 0.15s;
 }
 
-.settings-nav svg {
-  flex-shrink: 0;
+.switch[aria-checked='true'] {
+  color: var(--text);
 }
 
-.settings-content {
-  min-width: 0;
+.switch[aria-checked='true'] > i {
+  background: var(--good);
 }
 
-.settings-content .panel-heading > div:first-child {
-  flex: 1 1 240px;
-  min-width: 0;
+.switch[aria-checked='true'] > i::after {
+  transform: translateX(16px);
 }
 
-@media (max-width: 760px) {
-  .settings-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+@media (max-width: 640px) {
+  .setting-row {
+    flex-wrap: wrap;
+    margin: 0 16px;
   }
-
-  .settings-nav,
-  .settings-group {
-    position: static;
-    flex-direction: row;
-    gap: 20px;
+  .setting-row > div {
+    flex-basis: calc(100% - 46px);
   }
-
-  .settings-nav {
-    overflow-x: auto;
-    border-bottom: 1px solid var(--border);
+  .setting-row > div + div {
+    justify-content: flex-start;
+    margin-left: 46px;
   }
-
-  .settings-group h2,
-  .settings-nav svg {
-    display: none;
-  }
-
-  .settings-nav a,
-  .settings-nav a:hover,
-  .settings-nav a.active {
-    min-height: 0;
-    padding: 12px 0 13px;
-    border-radius: 0;
-    background: transparent;
-    white-space: nowrap;
-  }
-
-  .settings-nav a.active:before {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    width: auto;
-    height: 3px;
-    border-radius: 2px 2px 0 0;
+  .setting-save {
+    flex-wrap: wrap;
+    padding: 12px 16px;
   }
 }

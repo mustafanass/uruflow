@@ -1,12 +1,10 @@
-import { Monitor, Moon, Sun } from 'lucide-react'
-
 import { setTheme, useTheme } from '@/shared/hooks/useTheme'
 
+import { themeIcons } from './theme-icons'
+
 export function ThemeToggle() {
-  const { theme } = useTheme()
-  const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor
-  const next =
-    theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
+  const { theme, next } = useTheme()
+  const Icon = themeIcons[theme]
   const title = 'Theme: ' + theme + '. Switch to ' + next
   return (
     <button

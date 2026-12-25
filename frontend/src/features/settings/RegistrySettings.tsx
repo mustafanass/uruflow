@@ -1,24 +1,36 @@
 import { useState } from 'react'
 
-import { KeyRound, Pencil } from 'lucide-react'
+import { KeyRound, Layers, Package } from 'lucide-react'
 
 import { api } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
 import type { RegistrySettings as Settings } from '@/shared/types'
-import { ErrorState, Facts, Panel, Spinner } from '@/shared/ui'
+import { Badge, ErrorState, SettingRow, Spinner } from '@/shared/ui'
 import { RelativeTime } from '@/shared/ui/RelativeTime'
 
-import { RegistryCleanup } from './RegistryCleanup'
+import { NumberSetting } from './NumberSetting'
+import { serverStatus } from './server-status'
+import { SettingsForm } from './SettingsForm'
 
 const url = '/api/settings/registry'
 
 export function RegistrySettings() {
-  const { confirm } = useWorkspace()
   const { data, error, reload, setData } = useLoad<Settings>(url)
-  const [editing, setEditing] = useState(false)
   if (error) return <ErrorState message={error} retry={reload} />
   if (!data) return <Spinner />
-  const settings = data
+  return <RegistryForm key={data.revision} settings={data} saved={setData} />
+}
+
+function RegistryForm({
+  settings,
+  saved,
+}: {
+  settings: Settings
+  saved: (settings: Settings) => void
+}) {
+  const { confirm, snapshot } = useWorkspace()
+  const retain = String(settings.retain_releases)
+  const [nextRetain, setNextRetain] = useState(retain)
   function rotate() {
     confirm({
       title: 'Rotate registry password',
@@ -27,7 +39,7 @@ export function RegistrySettings() {
       label: 'Rotate password',
       success: 'Registry password rotated',
       run: async () =>
-        setData(
+        saved(
           await api<Settings>(url + '/password', {
             method: 'POST',
             body: { revision: settings.revision },
@@ -36,47 +48,54 @@ export function RegistrySettings() {
     })
   }
   return (
-    <>
-      <Panel
-        title="Registry"
-        detail="Image cleanup and the login agents use to push and pull images."
-        actions={
+    <SettingsForm
+      changed={nextRetain !== retain}
+      success="Image cleanup updated"
+      save={async () =>
+        saved(
+          await api<Settings>(url, {
+            method: 'PUT',
+            body: {
+              revision: settings.revision,
+              retain_releases: Number(nextRetain),
+            },
+          }),
+        )
+      }
+      reset={() => setNextRetain(retain)}
+    >
+      <SettingRow
+        icon={Package}
+        title="Status"
+        detail={serverStatus(snapshot?.registry || '', true)?.detail}
+      >
+        <Badge value={snapshot?.registry} />
+      </SettingRow>
+      <SettingRow
+        icon={KeyRound}
+        title="Password"
+        detail={
           <>
-            <button className="button small" onClick={() => setEditing(true)}>
-              <Pencil size={14} />
-              Cleanup
-            </button>
-            <button className="button small" onClick={rotate}>
-              <KeyRound size={14} />
-              Rotate password
-            </button>
+            Changed <RelativeTime value={settings.password_at} />. Agents get a
+            new one by themselves.
           </>
         }
       >
-        <Facts
-          items={[
-            [
-              'Image cleanup',
-              settings.retain_releases > 0
-                ? `Keeps the latest ${settings.retain_releases} successful images per service`
-                : 'Off',
-            ],
-            [
-              'Password',
-              <>
-                Changed <RelativeTime value={settings.password_at} />
-              </>,
-            ],
-          ]}
-        />
-      </Panel>
-      {editing && (
-        <RegistryCleanup
-          settings={settings}
-          saved={setData}
-          onClose={() => setEditing(false)}
-        />
-      )}
-    </>
+        <button type="button" className="button small" onClick={rotate}>
+          Rotate
+        </button>
+      </SettingRow>
+      <NumberSetting
+        icon={Layers}
+        title="Keep for each service"
+        detail="Older images are removed, never the ones in use. 0 keeps all."
+        name="retain_releases"
+        unit="images"
+        min={0}
+        max={1000}
+        value={nextRetain}
+        onChange={setNextRetain}
+      />
+    </SettingsForm>
   )
 }

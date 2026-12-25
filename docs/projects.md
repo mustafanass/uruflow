@@ -99,7 +99,7 @@ The editor reopens it as `secret DATABASE_URL=${secret:shop-production.DATABASE_
 
 A validation or permission error preserves your text. If another operator has saved first, copy your edits and choose **Load latest** to obtain the current document and revision. Apply your changes to that version and save again.
 
-Unsaved document changes block navigation. Graph positions save automatically in the browser and do not affect configuration state. Saving one document preserves the other editor’s unsaved state.
+Unsaved document changes block navigation. Saving one document preserves the other editor’s unsaved state.
 
 ## Load external changes
 
@@ -113,7 +113,7 @@ Administrators delete one environment from **Settings → Delete project**. Othe
 
 Deletion waits until no release is running anywhere and every runner of the project is online, so nothing is left running on a machine the server cannot reach. It then removes the project's containers and its own networks from every runner, its environment and variable files, its release history and logs, its secrets, deploy-on-push sources and alerts, and the project from every account's assignments. The audit log records `project.delete`.
 
-Data volumes and registry images are kept unless they are selected in the dialog. Selected volumes are removed from every runner and need agents on 3.1.0 or later. Selected images are removed from the registry, and their unreferenced layers are collected. Volumes, networks and images that another project also uses are always kept, as are external resources and manually tagged images. A failed deletion can be repeated; files are removed before database records, so a partial deletion never restores the project.
+Data volumes and registry images are kept unless they are selected in the dialog. Selected volumes are removed from every runner and need agents on 3.1.0 or later. Selected images are removed from the registry before the dialog closes; their unreferenced layers are collected in the background right after, and a running release postpones that collection by five minutes. **Settings → Registry** shows the registry in maintenance until it finishes. Volumes, networks and images that another project also uses are always kept, as are external resources and manually tagged images. A failed deletion can be repeated; files are removed before database records, so a partial deletion never restores the project.
 
 ## Implementation
 

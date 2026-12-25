@@ -1,6 +1,8 @@
 import { type ReactNode } from 'react'
 
-export function Facts({ items }: { items: [string, ReactNode][] }) {
+export type Fact = [label: string, value: ReactNode]
+
+export function Facts({ items }: { items: Fact[] }) {
   return (
     <dl className="facts">
       {items.map(([label, value]) => (

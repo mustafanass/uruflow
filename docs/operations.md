@@ -46,19 +46,35 @@ The agent needs its Docker socket, local state and log paths, and permission to 
 
 ## Routine work
 
-| Task                                 | Workspace location                      |
-| ------------------------------------ | --------------------------------------- |
-| Deploy, stop or restore a project    | Project header and release history      |
-| Update YAML or variables             | Project → Configuration                 |
-| Apply external file edits            | Projects → Reload definitions           |
-| Inspect host and workload resources  | Agents → Containers and System → Server |
-| Follow rollout output                | Release Logs tab                        |
-| Inspect a running or exited workload | Container detail tabs                   |
-| Enroll or replace an agent           | Agents                                  |
-| Manage accounts and grants           | System → Access                         |
-| Inspect changes and conditions       | Activity timeline and its Alerts view   |
+| Task                                 | Workspace location                        |
+| ------------------------------------ | ----------------------------------------- |
+| Deploy, stop or restore a project    | Project header and release history        |
+| Update YAML or variables             | Project → Configuration                   |
+| Apply external file edits            | Projects → Reload definitions             |
+| Inspect host and workload resources  | Agents → Containers and Settings → Server |
+| Follow rollout output                | Release Logs tab                          |
+| Inspect a running or exited workload | Container detail tabs                     |
+| Enroll or replace an agent           | Agents                                    |
+| Manage accounts and grants           | Settings → Access                         |
+| Inspect changes and conditions       | Activity timeline and its Alerts view     |
 
 [Browser workspace](interface.md) describes the controls. [Security](security.md) owns account and recovery procedures.
+
+## Alerts
+
+A problem raises an alert only when it lasts:
+
+| Problem                    | Warning | Critical | Raised after |
+| -------------------------- | ------- | -------- | ------------ |
+| A container is not running |         | Always   | 30 seconds   |
+| An agent is offline        |         | Always   | 90 seconds   |
+| Disk                       | 85%     | 95%      | 2 minutes    |
+| Memory                     | 90%     | 95%      | 2 minutes    |
+| CPU                        | 80%     | 90%      | 5 minutes    |
+
+One problem keeps one alert, even when it moves between warning and critical. The alert resolves by itself once the problem has been gone for a minute.
+
+A project you stopped, a release in progress and a restart from the workspace raise nothing. A container that runs but fails its health check raises no alert either; it appears under **Needs attention**.
 
 ## State and logs
 
@@ -87,11 +103,11 @@ Agent logs use `log_file` from `agent.yaml`; builders keep checkouts under `<age
 
 ## Registry maintenance
 
-URUFLOW manages the registry container and stores blobs under `<data_dir>/registry`. **System → Server** reads repository names and tags from a persistent server cache. It refreshes after releases and every three minutes. Digest and size load when an image is opened; incomplete metadata shows **Size unknown**. Docker manifests, OCI manifests and image indexes are supported.
+URUFLOW manages the registry container and stores blobs under `<data_dir>/registry`. **Settings → Registry** reads repository names and tags from a persistent server cache. It refreshes after releases and every three minutes. Digest and size load when an image is opened; incomplete metadata shows **Size unknown**. Docker manifests, OCI manifests and image indexes are supported.
 
 Automatic cleanup keeps the latest ten distinct successful images per service by default. Running or last-observed container images, saved pinned images, `latest`, manual tags and shared image-index children remain protected. Change the window in **Settings → Registry**, or set `0` to turn automatic cleanup off. A new window applies from the next cleanup run. Older release records and logs remain; a release whose artifacts expired no longer offers restoration.
 
-Cleanup first checks ten minutes after startup, then daily. Busy installations retry after releases and project edits finish. The pipeline excludes new releases and configuration writes during cleanup. URUFLOW removes obsolete manifests, stops registry writes by stopping the registry container, collects unreferenced blobs in an isolated container, and restarts the registry. Registry health shows **maintenance** during collection. A failed or interrupted collection is stopped before writes resume.
+Cleanup first checks ten minutes after startup, then daily. Busy installations retry after releases and project edits finish. The pipeline excludes new releases and configuration writes during cleanup. URUFLOW removes obsolete manifests, stops registry writes by stopping the registry container, collects unreferenced blobs in an isolated container, and restarts the registry. Registry health shows **maintenance** during collection. A failed or interrupted collection is stopped before writes resume. A project deletion that removes images starts a collection as soon as the deletion finishes.
 
 Tags can share a digest. Manual manifest deletion can remove several tags and still needs a review of release references. Automatic cleanup only considers recorded URUFLOW artifacts in its configured registry namespace. Incomplete registry or history reads prevent automatic deletion.
 

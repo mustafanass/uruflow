@@ -19,6 +19,7 @@ interface Column<T> {
   title: string
   render: (row: T) => ReactNode
   sort?: (row: T) => string | number
+  descending?: boolean
   className?: string
 }
 const pageSize = 50
@@ -30,8 +31,8 @@ export function DataTable<T>({
   onRow,
   rowHref,
   searchText,
-  placeholder = 'Filter resources…',
-  empty = 'No resources yet',
+  placeholder = 'Search…',
+  empty = 'Nothing here yet',
   emptyDetail,
   actions,
 }: {
@@ -55,20 +56,36 @@ export function DataTable<T>({
     : [...rows]
   const sorter = columns.find((column) => column.key === sort.key)?.sort
   if (sorter) {
-    filtered.sort((a, b) => {
-      const av = sorter(a),
-        bv = sorter(b)
-      return (
-        (typeof av === 'number' && typeof bv === 'number'
-          ? av - bv
-          : String(av).localeCompare(String(bv))) * (sort.desc ? -1 : 1)
-      )
-    })
+    const direction = sort.desc ? -1 : 1
+    filtered.sort(
+      (first, second) =>
+        compareValues(sorter(first), sorter(second)) * direction,
+    )
   }
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const start = (currentPage - 1) * pageSize
   const visible = filtered.slice(start, start + pageSize)
+
+  function firstCell(row: T, content: ReactNode) {
+    const href = rowHref?.(row)
+    if (href) {
+      return (
+        <Link className="row-link" to={href}>
+          {content}
+        </Link>
+      )
+    }
+    if (onRow) {
+      return (
+        <button className="row-button" onClick={() => onRow(row)}>
+          {content}
+        </button>
+      )
+    }
+    return content
+  }
+
   return (
     <div className="data-table" data-table={scope}>
       {(searchText || actions) && (
@@ -81,7 +98,7 @@ export function DataTable<T>({
                 type="search"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label="Filter resources"
+                aria-label={placeholder}
                 placeholder={placeholder}
                 maxLength={256}
                 value={filter}
@@ -117,16 +134,12 @@ export function DataTable<T>({
                       key={column.key}
                       className={column.className}
                       scope="col"
-                      aria-sort={
-                        sort.key === column.key
-                          ? sort.desc
-                            ? 'descending'
-                            : 'ascending'
-                          : undefined
-                      }
+                      aria-sort={sortOrder(sort.key === column.key, sort.desc)}
                     >
                       {column.sort ? (
-                        <button onClick={() => setSort(column.key)}>
+                        <button
+                          onClick={() => setSort(column.key, column.descending)}
+                        >
                           {column.title}
                           {sort.key === column.key &&
                             (sort.desc ? (
@@ -150,23 +163,9 @@ export function DataTable<T>({
                   >
                     {columns.map((column, index) => {
                       const content = column.render(row)
-                      const href = index === 0 ? rowHref?.(row) : undefined
                       return (
                         <td key={column.key} className={column.className}>
-                          {href ? (
-                            <Link className="row-link" to={href}>
-                              {content}
-                            </Link>
-                          ) : index === 0 && onRow ? (
-                            <button
-                              className="row-button"
-                              onClick={() => onRow(row)}
-                            >
-                              {content}
-                            </button>
-                          ) : (
-                            content
-                          )}
+                          {index === 0 ? firstCell(row, content) : content}
                         </td>
                       )
                     })}
@@ -175,43 +174,58 @@ export function DataTable<T>({
               </tbody>
             </table>
           </div>
-          <div className="table-footer">
-            <span>
-              {start + 1}–{Math.min(start + pageSize, filtered.length)} of{' '}
-              {filtered.length}
-              {query ? ' matches' : ''}
-            </span>
-            {pageCount > 1 && (
-              <div className="pagination" aria-label="Table pages">
-                <button
-                  className="icon-button"
-                  aria-label="Previous page"
-                  disabled={currentPage === 1}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span>
-                  {currentPage} / {pageCount}
-                </span>
-                <button
-                  className="icon-button"
-                  aria-label="Next page"
-                  disabled={currentPage === pageCount}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            )}
-          </div>
+          {(searchText || pageCount > 1) && (
+            <div className="table-footer">
+              <span>
+                {start + 1}–{Math.min(start + pageSize, filtered.length)} of{' '}
+                {filtered.length}
+                {query ? ' matches' : ''}
+              </span>
+              {pageCount > 1 && (
+                <div className="pagination" aria-label="Table pages">
+                  <button
+                    className="icon-button"
+                    aria-label="Previous page"
+                    disabled={currentPage === 1}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <span>
+                    {currentPage} / {pageCount}
+                  </span>
+                  <button
+                    className="icon-button"
+                    aria-label="Next page"
+                    disabled={currentPage === pageCount}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <EmptyState
-          title={query ? 'No matching resources' : empty}
-          detail={query ? 'Try another filter.' : emptyDetail}
+          title={query ? 'Nothing matches' : empty}
+          detail={query ? 'Try another word.' : emptyDetail}
         />
       )}
     </div>
   )
+}
+
+function compareValues(first: string | number, second: string | number) {
+  return typeof first === 'number' && typeof second === 'number'
+    ? first - second
+    : String(first).localeCompare(String(second))
+}
+
+function sortOrder(active: boolean, descending: boolean) {
+  if (!active) {
+    return undefined
+  }
+  return descending ? 'descending' : 'ascending'
 }

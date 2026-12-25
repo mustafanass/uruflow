@@ -39,8 +39,8 @@ export function WebhookCertificate({
           : 'Webhooks use the server certificate',
       )
       onClose()
-    } catch (e) {
-      setError(errorText(e))
+    } catch (failure) {
+      setError(errorText(failure))
       setBusy(false)
     }
   }
@@ -60,7 +60,7 @@ export function WebhookCertificate({
           <textarea
             rows={6}
             value={certificate}
-            onChange={(e) => setCertificate(e.target.value)}
+            onChange={(event) => setCertificate(event.target.value)}
             required
             spellCheck={false}
             name="certificate"
@@ -71,7 +71,7 @@ export function WebhookCertificate({
           <textarea
             rows={6}
             value={key}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={(event) => setKey(event.target.value)}
             required
             autoComplete="off"
             spellCheck={false}

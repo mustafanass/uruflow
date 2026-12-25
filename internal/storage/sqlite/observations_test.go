@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/mustafanass/uruflow/internal/models"
+	"github.com/mustafanass/uruflow/internal/observe"
 )
 
 func TestSnapshotReleaseProjectionAndRevision(t *testing.T) {
@@ -65,6 +66,76 @@ func TestSnapshotReleaseProjectionAndRevision(t *testing.T) {
 	_ = json.Unmarshal(wire, &fields)
 	if _, ok := fields["spec"]; ok {
 		t.Fatal("snapshot included a release specification")
+	}
+}
+
+func TestReleasedSpecsDetectEditsMadeAfterTheLastSuccess(t *testing.T) {
+	store, err := New(filepath.Join(t.TempDir(), "released.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	saveAndLoad := func(project models.Project) models.Project {
+		t.Helper()
+		if err := store.SaveProject(&project); err != nil {
+			t.Fatal(err)
+		}
+		loaded, err := store.GetProject(project.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return *loaded
+	}
+	release := func(id string, status models.Status, age time.Duration, spec models.Project) {
+		t.Helper()
+		record := models.Release{ID: id, Project: spec.Name, Status: status, StartedAt: time.Now().Add(-age), Spec: spec}
+		if err := store.CreateRelease(&record); err != nil {
+			t.Fatal(err)
+		}
+	}
+	state := func(saved models.Project) observe.ConfigState {
+		t.Helper()
+		specs, err := store.ReleasedSpecs()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var released *models.Project
+		if spec, found := specs[saved.Name]; found {
+			released = &spec
+		}
+		result, err := observe.CompareConfig(saved, released)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+
+	project := models.Project{Name: "api", Branch: "main", Runners: []string{"runner"}, BuildArgs: map[string]string{},
+		Services: []models.Service{{Name: "web", Image: "nginx:1", Env: map[string]string{"TOKEN": "${secret:token}"},
+			Networks: []models.NetworkAttachment{{Name: "public"}}, Healthcheck: &models.Healthcheck{Type: "http", Port: 80, Interval: 10 * time.Second}}},
+		Networks: map[string]models.NetworkResource{"public": {}}}
+	first := saveAndLoad(project)
+	if got := state(first); got != observe.ConfigUndeployed {
+		t.Fatalf("before any release: %s", got)
+	}
+	release("first", models.StatusSucceeded, 3*time.Hour, first)
+	if got := state(saveAndLoad(project)); got != observe.ConfigDeployed {
+		t.Fatalf("after deploying the saved configuration: %s", got)
+	}
+	project.Services[0].Image = "nginx:2"
+	second := saveAndLoad(project)
+	release("failed", models.StatusFailed, 2*time.Hour, second)
+	if got := state(second); got != observe.ConfigChanged {
+		t.Fatalf("a failed release counted as deployed: %s", got)
+	}
+	release("second", models.StatusSucceeded, time.Hour, second)
+	if got := state(second); got != observe.ConfigDeployed {
+		t.Fatalf("after the edit succeeded: %s", got)
+	}
+	release("rollback", models.StatusSucceeded, time.Minute, first)
+	if got := state(second); got != observe.ConfigChanged {
+		t.Fatalf("a rollback left the saved configuration marked as deployed: %s", got)
 	}
 }
 

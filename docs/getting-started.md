@@ -33,7 +33,7 @@ Read the setup token on the server:
 sudo cat /var/lib/uruflow/web-setup-token
 ```
 
-Enter the token, choose an administrator username and password, and finish setup. Then sign in. The server consumes the token after creating the first administrator. Add other accounts and project grants in **System → Access**.
+Enter the token, choose an administrator username and password, and finish setup. Then sign in. The server consumes the token after creating the first administrator. Add other accounts and project grants in **Settings → Access**.
 
 ## Enroll an agent
 
@@ -61,7 +61,7 @@ The project opens on its **Overview** tab. Review services, ports, placement and
 
 Choose **Deploy**. The release page shows progress, artifacts, runner outcomes and logs. Follow the result there; starting a release and completing it are separate events.
 
-A project's **Overview** is its runtime or delivery graph. The fleet graph is on **Overview**. Open a container to inspect its resources, networking, storage, health and logs. A release continues when you close the browser.
+The first page, **Overview**, shows each machine with its projects and containers. A project's own **Overview** maps its services and what depends on what. Open a container to inspect its resources, networking, storage, health and logs. A release continues when you close the browser.
 
 After a successful release, the project history provides artifacts for a later restore. See [Deployments](deployments.md) for readiness, replacement and rollback.
 

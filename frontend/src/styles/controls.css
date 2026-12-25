@@ -139,7 +139,7 @@
   flex-wrap: wrap;
 }
 
-.panel-heading > div:first-child {
+.panel-heading > div:first-of-type {
   margin-right: auto;
 }
 
@@ -212,24 +212,6 @@
   border-radius: 2px 2px 0 0;
 }
 
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin: 0 0 15px;
-}
-
-.section-heading h2 {
-  font-size: 15px;
-}
-
-.section-heading p {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 5px;
-}
-
 .segmented {
   display: flex;
   gap: 3px;
@@ -261,4 +243,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.link-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 20px;
+  list-style: none;
+  font-size: 13px;
 }

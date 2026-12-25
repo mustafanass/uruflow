@@ -134,16 +134,6 @@
   padding: 0 20px;
 }
 
-.metric-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 21px 0;
-  margin-bottom: 24px;
-}
-
 .view-failure {
   display: flex;
   flex-direction: column;

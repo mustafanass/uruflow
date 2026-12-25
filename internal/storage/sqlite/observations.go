@@ -39,6 +39,29 @@ func (s *Store) SnapshotReleases() ([]models.Release, error) {
 	return s.releaseSummaries(snapshotReleaseSelection)
 }
 
+func (s *Store) ReleasedSpecs() (map[string]models.Project, error) {
+	rows, err := s.db.Query(`SELECT project, spec FROM (
+		SELECT project, spec, ROW_NUMBER() OVER(PARTITION BY project ORDER BY started_at DESC, id DESC) AS rank
+		FROM releases WHERE status = ?
+	) WHERE rank = 1`, models.StatusSucceeded)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	released := make(map[string]models.Project)
+	for rows.Next() {
+		var name, spec string
+		if err := rows.Scan(&name, &spec); err != nil {
+			return nil, err
+		}
+		var project models.Project
+		decodeJSON(spec, &project)
+		released[name] = project
+	}
+	return released, rows.Err()
+}
+
 func (s *Store) ProjectReleaseSummaries(project string) ([]models.Release, error) {
 	return s.releaseSummaries(`id IN (SELECT id FROM releases WHERE project=? ORDER BY started_at DESC LIMIT 100)
  OR id IN (SELECT id FROM releases WHERE project=? AND status='succeeded' AND artifacts_expired=0 AND (image<>'' OR EXISTS (SELECT 1 FROM json_each(images))) ORDER BY started_at DESC LIMIT 2)`, project, project)

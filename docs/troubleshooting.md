@@ -11,7 +11,7 @@ Start with the affected resource and its latest observation. Release outcomes, c
 | Build, job and rollout output       | Release → Logs                                              |
 | Runtime output                      | Container → Logs                                            |
 | Host and container observation time | Agents, Containers and System                               |
-| User actions and access changes     | System → Audit log, for administrators                      |
+| User actions and access changes     | Settings → Audit log, for administrators                    |
 
 ## Browser access and sign-in
 
@@ -23,7 +23,7 @@ Start with the affected resource and its latest observation. Release outcomes, c
 
 **The only administrator's password is lost.** Run the local [administrator recovery command](security.md#administrator-recovery) against the existing server configuration.
 
-**A project is missing for one user.** An administrator should check its exact expanded name under **System → Access**. A role alone does not grant non-admin accounts project access.
+**A project is missing for one user.** An administrator should check its exact expanded name under **Settings → Access**. A role alone does not grant non-admin accounts project access.
 
 ## Server startup
 
@@ -69,7 +69,7 @@ Start with the affected resource and its latest observation. Release outcomes, c
 
 **Build or pull fails.** Read the stage log. Check source access on the builder, base-image access, image identity, registry availability and the relevant agent's network.
 
-**A push does not start a release.** Open **Settings → Deliveries** to see whether the push arrived and why it was ignored or failed. **Settings → Webhooks** shows the last rejected request, such as a wrong secret or deliveries turned off. Check that the project's **Settings** tab enables that repository and branch.
+**A push does not start a release.** Open **Settings → Webhooks**. **Recent pushes** shows whether the push arrived and why it was ignored or failed, and the page shows the last rejected request, such as a wrong secret or deliveries turned off. Check that the project's **Settings** tab enables that repository and branch.
 
 **The old version is running after failure.** Inspect startup output and readiness errors in the failed release. The runner attempts to restore the previous container when replacement fails.
 

@@ -31,7 +31,7 @@ Dependency installation may fetch packages. The deterministic tests themselves m
 | Command usage and local administrator recovery                   | `internal/cli`                                           |
 | HTTP sessions, CSRF, roles, grants, audit and scoped streams     | `internal/web`                                           |
 | Document revisions and application coordination                  | `internal/ops`                                           |
-| Derived health, topology and redaction                           | `internal/observe`                                       |
+| Derived health, configuration changes and redaction              | `internal/observe`                                       |
 | YAML, variables, validation and atomic file editing              | `internal/projects`                                      |
 | Release lifecycle, reservations, timeout, integrity and rollback | Focused `internal/pipeline` tests                        |
 | Framing, handshake, role and payload contract                    | `internal/ufp`, with link composition in `internal/link` |
@@ -94,35 +94,39 @@ Review changed flows with a real browser at desktop and narrow widths. Check sys
 For this workspace, regression review includes:
 
 - Anonymous entry, first-admin setup, sign-in, password changes, scoped accounts and revocation.
-- Project summary, service definitions in the graph inspector, release details and compatibility with existing Services-tab links.
-- Fleet, runtime and delivery graph relationships, host expansion, search through collapsed hosts, focus and attachment controls.
-- Quiet graph connections, dependency and planned-link disclosure, selection highlights, reduced motion, and unchanged positions and viewport on dense service graphs.
-- Fleet server-to-agent and agent-to-project paths without redundant server-to-project edges; build links, stale placements and unassigned projects remain accurate.
-- Two-axis trackpad panning without changing zoom or scrolling the page, pinch and modified-scroll zoom, mouse dragging and inspector scrolling.
-- Non-overlapping card geometry, unavailable versus zero metrics, and live measurements without position or viewport changes.
-- Saved graph layouts across reloads and card-size migration, consistent fit/reset framing and expanded graphs at desktop and narrow widths.
-- Graph autosave after dragging and keyboard movement, persistence across reloads, retry after browser storage failure, and deployment and navigation remaining available.
+- Project status, a release that builds, deploys, fails at each step, rolls back or only builds, and links that still name the retired `view` parameter.
+- Project services with chains, several dependencies, services on their own, 40 or more services, several machines, build-only projects and a failure whose lines turn red. The page never scrolls sideways, and a live update keeps the open service in place.
+- Service details that open in place, state an error once, close with Escape or a second press, stay in the URL, and lead to related services and to the logs and container on each machine.
+- The Deploy dialog for an unchanged, changed, never deployed and build-only project, the same change on many services, and a removed service whose container still runs. No protected value appears, and viewers cannot request the list.
+- Overview machine map with one and several machines, idle and offline machines, several environments, unassigned and build-only projects, containers outside the current configuration, finished jobs, filters and narrow screens.
+- The open project with 1, 15 and 40 or more services, several failures, failed health probes, dependents, waiting changes for operators and viewers, and a tile near the bottom of the page. One and two branches, long lists, and Escape closing only the topmost dialog or project.
+- Containers list with exited, out of memory, restarting, unhealthy and unreported containers first, containers outside any project, sorting by CPU and memory, and one or several machines.
+- A container page that is healthy, stopped with and without a Docker error, failing its health check, not reporting and removed: its notice, the services that need it, and the tab it opens on.
+- Project list with failing, building, never deployed, changed, build-only and finished-job projects, a failed last deploy, one or several machines and 40 or more services.
+- A project with a saved service or runner that was never deployed: it stays healthy, and the service says Not deployed until the next release.
+- Changes not deployed after saving, reverting, deploying and rolling back a configuration.
 - Configuration validation, unsaved-edit navigation and recovery after a revision conflict.
 - One-time enrollment command protection and the permanent CA download.
 - Live reconnect after listener restart and responsive actions with multiple browser tabs.
 - Container disappearance while loaded logs remain visible, independent stdout/stderr cursor resume, batched replay after hidden tabs, dropped streams, terminal stream errors, completion and downloads.
-- Fleet and project overviews with empty, degraded, stale and large observations; service readiness agrees with the infrastructure graph, and completed jobs remain visible after container cleanup.
-- Graph pan and zoom retained while the inspector opens, accessible tabs, first-admin sign-in retry and cross-tab theme changes.
+- Fleet and project overviews with empty, degraded, stale and large observations; service readiness agrees between the two, and completed jobs remain visible after container cleanup.
+- Accessible tabs, first-admin sign-in retry and cross-tab theme changes.
 - Independent filtering, sorting and pagination when a page contains several tables.
 - Page scrolling with the pointer over a table, log following across buffer trimming, and pausing to read older output without moving the surrounding page.
 - Amber rollout progress despite temporary missing or stopped containers, with actual container failures and post-release degradation still visible.
-- Primary destinations (Settings only for administrators), ownership of direct resource links and redirects from retired index pages, including `/system?tab=Settings`.
+- Primary destinations, ownership of direct resource links, the Settings tabs of each role, and redirects from retired pages, including `/system?tab=Access`, `/registry` and `/settings/deliveries`.
 - Full-width YAML and Secrets & variables tabs, large-file scrolling, modified-tab indicators, and independent edits retained while switching.
 - Simultaneous configuration and variable edits: saving or discarding one must preserve the other’s navigation guard.
 - Combined release overview, first and subsequent release diffs, saved-definition access and stable tab selection during live progress.
-- Scoped active and resolved alert history, event filters, and administrator-only audit access under System.
+- A project stopped on purpose, whole and in part: neutral **Stopped** on the map, the lists, the services and the container, no alert, and out of **Needs attention**.
+- Scoped active and resolved alert history, event filters, and administrator-only audit access under Settings.
 - Account-menu keyboard navigation, focus restoration, theme changes, password changes and sign-out confirmations.
 - Read-only editors during pending saves and idle workspace rendering without a one-second update loop.
 - Selective deployment and the Rebuild all images option; complete release records and live-release identification when unchanged containers keep running.
 - Compressed asset negotiation, identity fallback, HEAD responses and matching decoded content.
 - Empty fleets, unavailable metrics and state-dependent actions.
-- Administrator-only Settings sections and their direct addresses: show-once webhook secrets and the previous secret's overlap, listener and certificate changes, delivery history, registry cleanup and password rotation, agent reporting, and recovery after a revision conflict.
-- Administrator-only project deletion: refusal while a release runs or a runner is offline, the volume and image choices, and return to Projects with the project gone.
+- Administrator-only Settings sections and their direct addresses: show-once webhook secrets and the previous secret's overlap, listener and certificate changes, delivery history, registry cleanup and password rotation, agent reporting and the interval each agent really uses, and recovery after a revision conflict.
+- Administrator-only project deletion: refusal while a release runs or a runner is offline, the volume and image choices, and return to Projects with the project gone within seconds while the registry collects layers afterwards.
 
 Use controlled responses to force browser error states when needed. Use real Docker and authenticated UFP agents for claims about deployment execution; browser fixtures verify presentation and interaction.
 

@@ -71,10 +71,11 @@ type Pipeline struct {
 	maintenance     bool
 	referenceEdits  int
 	maintenanceDone chan struct{}
+	collect         chan struct{}
 }
 
 func New(store storage.Store, links *link.Server, images *registry.Registry, vault *secrets.Vault) *Pipeline {
-	return &Pipeline{store: store, link: links, registry: images, vault: vault, busy: make(map[string]struct{}), queued: make(map[string]map[string]string)}
+	return &Pipeline{store: store, link: links, registry: images, vault: vault, busy: make(map[string]struct{}), queued: make(map[string]map[string]string), collect: make(chan struct{}, 1)}
 }
 
 func (p *Pipeline) SetActivity(feed *activity.Feed) {
@@ -369,7 +370,44 @@ func (p *Pipeline) Stop(projectName string) error {
 	if err != nil {
 		return err
 	}
-	return p.dispatchProject(runners, ufp.MethodReleaseStop, ufp.ProjectRef{Project: project.Name})
+
+	p.link.PauseAlerts(project.Name)
+	defer p.link.ResumeAlerts(project.Name)
+	stopErr := p.dispatchProject(runners, ufp.MethodReleaseStop, ufp.ProjectRef{Project: project.Name})
+	if err := p.recordStop(project, runners); err != nil {
+		return errors.Join(stopErr, fmt.Errorf("%s: record the stop: %w", project.Name, err))
+	}
+	return stopErr
+}
+
+func (p *Pipeline) recordStop(project *models.Project, runners []models.Agent) error {
+	configured := make(map[string]bool)
+	for _, service := range project.ServiceList() {
+		configured[service.Name] = service.EffectiveMode() != models.ServiceModeJob
+	}
+
+	stoppedAt := time.Now()
+	stopped := make([]models.StoppedService, 0)
+	for _, runner := range runners {
+		containers, err := p.store.ListContainersByAgent(runner.ID)
+		if err != nil {
+			return err
+		}
+		services := maps.Clone(configured)
+		for _, container := range containers {
+			if _, known := services[container.Service]; !known && container.Project == project.Name {
+				services[container.Service] = true
+			}
+		}
+		for name, longRunning := range services {
+			if longRunning {
+				stopped = append(stopped, models.StoppedService{
+					AgentID: runner.ID, Project: project.Name, Service: name, StoppedAt: stoppedAt,
+				})
+			}
+		}
+	}
+	return p.store.SaveStoppedServices(stopped)
 }
 
 func (p *Pipeline) Restart(projectName, agentID, containerID string) error {
@@ -388,7 +426,9 @@ func (p *Pipeline) Restart(projectName, agentID, containerID string) error {
 	if !p.link.Online(runner.ID) {
 		return fmt.Errorf("%s: %w", runner.Name, ErrRunnerOffline)
 	}
-	return p.dispatch(runner.ID, ufp.MethodContainerRestart, ufp.ContainerRef{Project: projectName, ContainerID: containerID})
+	p.link.PauseAlerts(projectName)
+	defer p.link.ResumeAlerts(projectName)
+	return p.operate(runner.ID, ufp.MethodContainerRestart, ufp.ContainerRef{Project: projectName, ContainerID: containerID})
 }
 
 func (p *Pipeline) dispatchProject(runners []models.Agent, method string, payload any) error {
@@ -399,7 +439,7 @@ func (p *Pipeline) dispatchProject(runners []models.Agent, method string, payloa
 		go func(index int) {
 			defer group.Done()
 			runner := runners[index]
-			if err := p.dispatch(runner.ID, method, payload); err != nil {
+			if err := p.operate(runner.ID, method, payload); err != nil {
 				failures[index] = fmt.Errorf("%s: %w", runner.Name, err)
 			}
 		}(index)

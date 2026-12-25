@@ -89,17 +89,19 @@ func TestContainerSnapshotFailurePreservesStateAndMissingContainersAlert(t *test
 		t.Fatal(err)
 	}
 
+	now := time.Now()
 	server.applyMetrics(identity, ufp.Metrics{
 		ContainersAvailable: true,
 		Containers:          []ufp.ContainerStatus{{ID: "c1", Name: "uruflow-api", Project: "api", State: "running"}},
-	})
-	server.applyMetrics(identity, ufp.Metrics{ContainersAvailable: false})
+	}, now)
+	server.applyMetrics(identity, ufp.Metrics{ContainersAvailable: false}, now)
 	containers, err := store.ListContainersByAgent("a1")
 	if err != nil || len(containers) != 1 {
 		t.Fatalf("containers after failed snapshot = %+v, %v", containers, err)
 	}
 
-	server.applyMetrics(identity, ufp.Metrics{ContainersAvailable: true})
+	server.applyMetrics(identity, ufp.Metrics{ContainersAvailable: true}, now)
+	server.applyMetrics(identity, ufp.Metrics{ContainersAvailable: true}, now.Add(logic.ContainerGrace))
 	alerts, err := store.ListActiveAlerts()
 	if err != nil {
 		t.Fatal(err)

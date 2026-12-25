@@ -46,6 +46,11 @@ func (e *Engine) Snapshot(ctx context.Context) (observe.Snapshot, error) {
 	if s.Containers, err = store.ListContainers(); err != nil {
 		return s, err
 	}
+	stopped, err := store.ListStoppedServices()
+	if err != nil {
+		return s, err
+	}
+	s.MarkStopped(stopped)
 	e.restartMu.Lock()
 	for i := range s.Containers {
 		if e.restarting[s.Containers[i].AgentID+"/"+s.Containers[i].ID] {
@@ -58,10 +63,14 @@ func (e *Engine) Snapshot(ctx context.Context) (observe.Snapshot, error) {
 	if releaseErr == nil && (e.releaseCache == nil || e.releaseRevision != revision) {
 		e.releaseCache, releaseErr = store.SnapshotReleases()
 		if releaseErr == nil {
+			e.releasedSpecs, releaseErr = store.ReleasedSpecs()
+		}
+		if releaseErr == nil {
 			e.releaseRevision = revision
 		}
 	}
 	s.Releases = append([]models.Release(nil), e.releaseCache...)
+	releasedSpecs := e.releasedSpecs
 	e.releaseMu.Unlock()
 	if releaseErr != nil {
 		return s, releaseErr
@@ -69,8 +78,17 @@ func (e *Engine) Snapshot(ctx context.Context) (observe.Snapshot, error) {
 	if s.Alerts, err = store.ListActiveAlerts(); err != nil {
 		return s, err
 	}
+	s.ConfigStates = make(map[string]observe.ConfigState, len(s.Projects))
 	for i := range s.Projects {
-		s.Projects[i] = observe.RedactProject(s.Projects[i])
+		project := s.Projects[i]
+		var released *models.Project
+		if value, found := releasedSpecs[project.Name]; found {
+			released = &value
+		}
+		if s.ConfigStates[project.Name], err = observe.CompareConfig(project, released); err != nil {
+			return s, err
+		}
+		s.Projects[i] = observe.RedactProject(project)
 	}
 	for _, p := range e.server.ProjectProblems() {
 		s.Problems = append(s.Problems, p.Path+": "+fmt.Sprint(p.Reason))
@@ -107,13 +125,12 @@ func (e *Engine) Snapshot(ctx context.Context) (observe.Snapshot, error) {
 		e.registryChecked = time.Now()
 	}
 	s.Registry = e.registryState
-	s.Graphs = make(map[string]observe.ProjectGraphs, len(s.Projects))
+	s.EmptyPlacements = make(map[string][]observe.Placement, len(s.Projects))
 	s.ProjectStates = make(map[string]string, len(s.Projects))
 	for _, p := range s.Projects {
-		s.Graphs[p.Name] = s.ProjectGraphs(p)
+		s.EmptyPlacements[p.Name] = s.FindEmptyPlacements(p)
 		s.ProjectStates[p.Name] = s.ProjectState(p)
 	}
-	s.Fleet = s.FleetGraph()
 	for i := range s.Releases {
 		s.Releases[i].Spec = models.Project{}
 	}

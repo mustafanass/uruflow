@@ -1,21 +1,20 @@
-import { Link } from 'react-router-dom'
-
 import { Boxes, Container, Radio, Server } from 'lucide-react'
 
 import { useWorkspace } from '@/shared/hooks'
-import { containerState } from '@/shared/utils'
+import { StatStrip } from '@/shared/ui'
+import { containerState, isOnline } from '@/shared/utils'
+
+import { isFinished } from '../releases/release-summary'
 
 export function FleetSummary() {
   const { snapshot } = useWorkspace()
   if (!snapshot) return null
-  const online = snapshot.agents.filter(
-    (agent) => agent.status === 'online',
-  ).length
+  const online = snapshot.agents.filter(isOnline).length
   const running = snapshot.containers.filter((container) =>
     ['running', 'healthy'].includes(containerState(container, snapshot)),
   ).length
   const active = snapshot.releases.filter(
-    (release) => !['succeeded', 'failed', 'skipped'].includes(release.status),
+    (release) => !isFinished(release),
   ).length
   const items = [
     {
@@ -47,20 +46,5 @@ export function FleetSummary() {
       icon: Radio,
     },
   ]
-  return (
-    <div className="fleet-summary" aria-label="Fleet summary">
-      {items.map((item) => (
-        <Link key={item.to} to={item.to}>
-          <item.icon size={17} aria-hidden="true" />
-          <div>
-            <span>{item.label}</span>
-            <strong>
-              {item.value}
-              <small>{item.detail}</small>
-            </strong>
-          </div>
-        </Link>
-      ))}
-    </div>
-  )
+  return <StatStrip label="Fleet summary" stats={items} />
 }

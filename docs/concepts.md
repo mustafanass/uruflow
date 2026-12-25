@@ -60,6 +60,6 @@ The **registry** is the TLS-protected image store managed by the server. Builder
 
 A **role** describes a user's permitted actions. A **project grant** describes which projects they can access. User roles and agent roles are separate controls; see [Security](security.md).
 
-An **observation** is a reported sample with collection time and availability. Infrastructure graphs combine observations with project definitions and release records. They expose expected placement, current instances and relationships without a separate graph configuration.
+An **observation** is a reported sample with collection time and availability. The Overview and project maps combine observations with project definitions and release records. They show expected placement, current containers and dependencies without any configuration of their own.
 
 Related: [Architecture](architecture.md), [Projects](projects.md), [Browser workspace](interface.md).

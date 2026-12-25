@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Trash2 } from 'lucide-react'
+import { releaseTitle } from '@/features/releases/release-summary'
 import type { Image } from '@/shared/types'
 import { segment } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
 import { Badge, Code, ErrorState, Facts, Modal, Spinner } from '@/shared/ui'
 import { RelativeTime } from '@/shared/ui/RelativeTime'
-import { bytes, short } from '@/shared/utils'
+import { bytes } from '@/shared/utils'
 
 export function ImageDetails({
   image,
@@ -49,9 +50,7 @@ export function ImageDetails({
           ],
         ]}
       />
-      <h3 className="modal-section-title">
-        References in recent release history
-      </h3>
+      <h3 className="modal-section-title">Releases that use it</h3>
       {refs.length ? (
         refs.map((release) => (
           <Link
@@ -62,7 +61,7 @@ export function ImageDetails({
             <span>
               {release.project}
               <small>
-                {short(release.id)} ·{' '}
+                {releaseTitle(release)},{' '}
                 <RelativeTime value={release.started_at} />
               </small>
             </span>
@@ -71,9 +70,7 @@ export function ImageDetails({
           </Link>
         ))
       ) : (
-        <p className="muted">
-          No recent references. Older releases may use this digest.
-        </p>
+        <p className="muted">No recent release uses it. An older one may.</p>
       )}
       <div className="modal-actions">
         <button className="button" onClick={close}>
@@ -86,7 +83,7 @@ export function ImageDetails({
             onClick={() => remove(selected)}
           >
             <Trash2 size={14} />
-            Delete manifest
+            Delete image
           </button>
         )}
       </div>

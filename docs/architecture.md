@@ -53,9 +53,9 @@ The operator, webhook, UFP and registry listeners have separate addresses. The [
 | Registry image content                             | Managed registry and its data directory                                  | Builders and runners                   |
 | Secrets and encryption material                    | Encrypted SQLite values and server PKI directory                         | Dispatch-time resolution               |
 | Running containers, networks and volumes           | Runner and Docker                                                        | Agent inventory and runtime operations |
-| Graph positions and appearance                     | Browser storage                                                          | That browser's workspace               |
+| Appearance                                         | Browser storage                                                          | That browser's workspace               |
 
-A browser cache or a graph node never becomes a configuration authority. The server derives topology from validated definitions, release records and agent observations.
+A browser cache or a map never becomes a configuration authority. The server derives project states from validated definitions, release records and agent observations.
 
 ## Save, deploy and observe
 
@@ -77,7 +77,7 @@ Both HTTP listeners use Gin route groups, named domain handlers and authenticati
 
 A stream starts with a scoped snapshot. Later events contain changed top-level fields, and heartbeats maintain connection state. Browsers reconnect after interruptions. Tabs share a snapshot stream through browser coordination where available, and HTTPS supports HTTP/2. Log viewers have independent UFP stream identifiers.
 
-Metrics carry validity and collection time. Missing or stale observations appear as unavailable. Graph cards subscribe to measurements by resource identity, and unchanged values retain their identity. Measurements are separate from layout inputs. The graph preserves positions during status changes and recalculates placement when topology or visible host expansion changes. Fleet placement edges combine configured assignments with observed host ownership; authorization is applied before graphs are built.
+Metrics carry validity and collection time. Missing or stale observations appear as unavailable. The project map takes its layout from the declared dependencies alone, so a change of status or usage never moves a service that has them. An account receives only the services and containers of its assigned projects.
 
 ## Architecture rules
 
@@ -100,7 +100,7 @@ Metrics carry validity and collection time. Missing or stale observations appear
 | Server composition and webhooks              | `internal/api`, `internal/services`                                         |
 | Browser API, authentication and SSE          | `internal/web`                                                              |
 | Typed operations and document revisions      | `internal/ops`                                                              |
-| Read models and topology                     | `internal/observe`                                                          |
+| Read models and project states               | `internal/observe`                                                          |
 | Release lifecycle and target outcomes        | `internal/pipeline`                                                         |
 | Agent sessions and event handling            | `internal/link`                                                             |
 | Agent process, builds, rollout and telemetry | `internal/agent`                                                            |

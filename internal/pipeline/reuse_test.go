@@ -36,19 +36,26 @@ import (
 	"github.com/mustafanass/uruflow/internal/ufp"
 )
 
+func fakeRegistry(t *testing.T, h *harness, handler http.HandlerFunc) string {
+	t.Helper()
+	server := httptest.NewTLSServer(handler)
+	t.Cleanup(server.Close)
+	certificate := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
+	address := strings.TrimPrefix(server.URL, "https://")
+	h.pipeline.registry = registry.New(registry.Options{Address: address, Namespace: "uruflow", CACert: string(certificate)}, nil)
+	return address
+}
+
 func registryForReuse(t *testing.T, h *harness, handler http.HandlerFunc) {
 	t.Helper()
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	fakeRegistry(t, h, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodHead || !strings.Contains(r.URL.Path, "/manifests/") {
 			t.Errorf("unexpected registry request: %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(500)
 			return
 		}
 		handler(w, r)
-	}))
-	t.Cleanup(server.Close)
-	certificate := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
-	h.pipeline.registry = registry.New(registry.Options{Address: strings.TrimPrefix(server.URL, "https://"), Namespace: "uruflow", CACert: string(certificate)}, nil)
+	})
 }
 
 func TestBuildReuseRequiresMatchingInputsAndSuccessfulArtifacts(t *testing.T) {

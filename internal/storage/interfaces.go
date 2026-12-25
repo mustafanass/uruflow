@@ -52,6 +52,7 @@ type Store interface {
 	ExpireReleaseArtifacts([]string) error
 	ListReleases(limit int) ([]models.Release, error)
 	SnapshotReleases() ([]models.Release, error)
+	ReleasedSpecs() (map[string]models.Project, error)
 	ProjectReleaseSummaries(string) ([]models.Release, error)
 	ReleaseRevision() (int64, error)
 	ListActiveReleases() ([]models.Release, error)
@@ -70,7 +71,13 @@ type Store interface {
 	ListContainersByAgent(agentID string) ([]models.Container, error)
 	ReplaceContainers(agentID string, containers []models.Container) error
 
+	SaveStoppedServices(services []models.StoppedService) error
+	ListStoppedServices() ([]models.StoppedService, error)
+	DeleteStoppedService(service models.StoppedService) error
+	DeleteStoppedServices(project string) error
+
 	CreateAlert(alert *models.Alert) error
+	UpdateAlert(alert *models.Alert) error
 	ResolveAlert(id string) error
 	ListActiveAlerts() ([]models.Alert, error)
 	ListRecentAlerts(limit int) ([]models.Alert, error)

@@ -1,19 +1,16 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowUpRight, CheckCheck } from 'lucide-react'
 import { useWorkspace } from '@/shared/hooks'
-import { count } from '@/shared/utils'
+import { count, isOnline } from '@/shared/utils'
+import { needsAttention } from '../projects/project-summary'
 
 export function AttentionQueue() {
   const { snapshot, fleetAccess, stale, connection } = useWorkspace()
   if (!snapshot) return null
-  const offline = snapshot.agents.filter(
-    (agent) => agent.status !== 'online',
-  ).length
-  const affected = snapshot.projects.filter((project) =>
-    ['degraded', 'failed', 'unknown'].includes(
-      snapshot.project_states[project.name],
-    ),
-  ).length
+  const offline = snapshot.agents.filter((agent) => !isOnline(agent)).length
+  const affected = snapshot.projects.some((project) =>
+    needsAttention(snapshot.project_states[project.name]),
+  )
   const issues = [
     ...(snapshot.alerts.length
       ? [
@@ -26,16 +23,6 @@ export function AttentionQueue() {
     ...(offline
       ? [{ text: count(offline, 'disconnected agent'), to: '/agents' }]
       : []),
-    ...(affected
-      ? [
-          {
-            text:
-              count(affected, 'project') +
-              (affected === 1 ? ' needs attention' : ' need attention'),
-            to: '/projects',
-          },
-        ]
-      : []),
     ...(snapshot.problems.length
       ? [
           {
@@ -45,11 +32,14 @@ export function AttentionQueue() {
         ]
       : []),
     ...(fleetAccess && snapshot.registry === 'unavailable'
-      ? [{ text: 'Registry unavailable', to: '/system?tab=Server' }]
+      ? [{ text: 'Registry unavailable', to: '/settings/registry' }]
       : []),
   ]
   if (!issues.length)
-    return snapshot.agents.length && !stale && connection === 'live' ? (
+    return snapshot.agents.length &&
+      !affected &&
+      !stale &&
+      connection === 'live' ? (
       <div className="attention-clear">
         <CheckCheck size={16} aria-hidden="true" />
         <span>No active issues</span>

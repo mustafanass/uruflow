@@ -1,3 +1,5 @@
+import { Gauge } from 'lucide-react'
+
 import { RelativeTime } from '@/shared/ui/RelativeTime'
 import { useWorkspace } from '@/shared/hooks'
 import type { Agent, Container } from '@/shared/types'
@@ -5,15 +7,17 @@ import { Facts, MetricChart, Panel } from '@/shared/ui'
 import { bytes, fresh } from '@/shared/utils'
 
 export function ContainerMetrics({
-  c,
+  container,
   host,
 }: {
-  c: Container
+  container: Container
   host: Agent | undefined
 }) {
   const { samples } = useWorkspace()
-  const valid = c.stats_available && fresh(host, c.observed_at)
-  const history = samples('container/' + c.agent_id + '/' + c.id)
+  const valid = container.stats_available && fresh(host, container.observed_at)
+  const history = samples(
+    'container/' + container.agent_id + '/' + container.id,
+  )
   const prev = history[history.length - 2],
     latest = history[history.length - 1]
   const elapsed = latest && prev ? (latest.at - prev.at) / 1000 : 0
@@ -35,7 +39,7 @@ export function ContainerMetrics({
           title="CPU usage"
           field="cpu"
           samples={history}
-          format={(v) => v.toFixed(1) + '%'}
+          format={(value) => value.toFixed(1) + '%'}
         />
         <MetricChart
           title="Memory usage"
@@ -44,30 +48,30 @@ export function ContainerMetrics({
           format={bytes}
         />
       </div>
-      <Panel
-        title="Latest resource counters"
-        detail="Counters are cumulative for this container. Rates require two valid samples."
-      >
-        <Facts
-          items={[
-            ['Network received', valid ? bytes(c.network_rx) : 'Unavailable'],
-            ['Network sent', valid ? bytes(c.network_tx) : 'Unavailable'],
-            [
-              'Receive / send rate',
-              rateValid && valid
-                ? `${bytes((latest.rx! - prev.rx!) / elapsed)}/s / ${bytes((latest.tx! - prev.tx!) / elapsed)}/s`
-                : 'Waiting for valid consecutive samples',
-            ],
-            ['Block bytes read', valid ? bytes(c.block_read) : 'Unavailable'],
-            [
-              'Block bytes written',
-              valid ? bytes(c.block_write) : 'Unavailable',
-            ],
-            ['Processes', valid ? c.pids : 'Unavailable'],
-            ['Sample', <RelativeTime value={c.observed_at} />],
-          ]}
-        />
-      </Panel>
+      {valid && (
+        <Panel
+          title="Latest resource counters"
+          icon={Gauge}
+          detail="Counters are cumulative for this container. Rates require two valid samples."
+        >
+          <Facts
+            items={[
+              ['Network received', bytes(container.network_rx)],
+              ['Network sent', bytes(container.network_tx)],
+              [
+                'Receive / send rate',
+                rateValid
+                  ? `${bytes((latest.rx! - prev.rx!) / elapsed)}/s / ${bytes((latest.tx! - prev.tx!) / elapsed)}/s`
+                  : 'Waiting for valid consecutive samples',
+              ],
+              ['Block bytes read', bytes(container.block_read)],
+              ['Block bytes written', bytes(container.block_write)],
+              ['Processes', container.pids],
+              ['Sample', <RelativeTime value={container.observed_at} />],
+            ]}
+          />
+        </Panel>
+      )}
       <p className="subtle-note">
         Trends begin when this workspace opens. Missing samples and counter
         resets do not produce utilization estimates.

@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 
 import { PageLoading } from './shell/PageLoading'
 import { LegacyRedirect } from './LegacyRedirect'
+import { SystemRedirect } from './SystemRedirect'
 
 const Overview = lazy(() => import('@/features/overview/OverviewPage'))
 const Projects = lazy(() => import('@/features/projects/ProjectsPage'))
@@ -18,7 +19,6 @@ const ReleaseDetail = lazy(
   () => import('@/features/releases/ReleaseDetailPage'),
 )
 const Activity = lazy(() => import('@/features/activity/ActivityPage'))
-const System = lazy(() => import('@/features/system/SystemPage'))
 const Settings = lazy(() => import('@/features/settings/SettingsPage'))
 export function AppRoutes() {
   return (
@@ -43,16 +43,18 @@ export function AppRoutes() {
           <Route path="/releases/:id" element={<ReleaseDetail />} />
           <Route
             path="/registry"
-            element={
-              <LegacyRedirect to="/system" tab="Server" anchor="#registry" />
-            }
+            element={<LegacyRedirect to="/settings/registry" />}
           />
           <Route
             path="/alerts"
             element={<LegacyRedirect to="/activity" tab="Alerts" />}
           />
           <Route path="/activity" element={<Activity />} />
-          <Route path="/system" element={<System />} />
+          <Route path="/system" element={<SystemRedirect />} />
+          <Route
+            path="/settings/deliveries"
+            element={<LegacyRedirect to="/settings/webhooks" />}
+          />
           <Route path="/settings/:section?" element={<Settings />} />
           <Route
             path="*"

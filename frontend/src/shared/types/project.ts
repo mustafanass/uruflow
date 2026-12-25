@@ -1,3 +1,5 @@
+type Workflow = 'build_deploy' | 'build_only' | 'deploy_only'
+type ServiceMode = 'service' | 'job'
 interface Port {
   host_ip?: string
   host: number
@@ -18,7 +20,7 @@ export interface Service {
   dockerfile?: string
   context?: string
   watch?: string[]
-  mode?: string
+  mode?: ServiceMode
   ports?: Port[]
   volumes?: Mount[]
   networks?: {
@@ -52,7 +54,7 @@ export interface Project {
   builder: string
   runners: string[]
   services?: Service[]
-  workflow?: string
+  workflow?: Workflow
   timeout?: number
   source: string
   git_url?: string

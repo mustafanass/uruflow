@@ -38,6 +38,6 @@ export function useLoad<T>(url: string, enabled = true) {
       })
     return () => controller.abort()
   }, [url, enabled, version])
-  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const reload = useCallback(() => setVersion((value) => value + 1), [])
   return { data, error, loading, reload, setData }
 }

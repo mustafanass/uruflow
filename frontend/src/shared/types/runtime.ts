@@ -17,6 +17,7 @@ export interface Metrics {
   uptime: number
   host_uptime?: number
 }
+type AgentStatus = 'online' | 'offline'
 export interface Agent {
   id: string
   name: string
@@ -25,7 +26,7 @@ export interface Agent {
   hostname: string
   version: string
   platform: string
-  status: string
+  status: AgentStatus
   metrics?: Metrics
   last_seen: string
   registered_at: string

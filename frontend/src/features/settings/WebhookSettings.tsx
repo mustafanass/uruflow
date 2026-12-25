@@ -1,18 +1,24 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
-import { KeyRound, Pencil, Power, ShieldCheck } from 'lucide-react'
+import {
+  KeyRound,
+  Link2,
+  RadioTower,
+  ShieldCheck,
+  ShieldX,
+  Webhook,
+} from 'lucide-react'
 
 import { api } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
 import type { WebhookSecret, WebhookSettings as Settings } from '@/shared/types'
 import {
-  Badge,
   Code,
   ErrorState,
-  Facts,
   Modal,
-  Panel,
+  SettingRow,
   Spinner,
+  Switch,
 } from '@/shared/ui'
 import { RelativeTime } from '@/shared/ui/RelativeTime'
 import { time } from '@/shared/utils'
@@ -20,12 +26,14 @@ import { time } from '@/shared/utils'
 import { WebhookCertificate } from './WebhookCertificate'
 import { WebhookListener } from './WebhookListener'
 
+type Editor = 'listener' | 'certificate'
+
 const url = '/api/settings/webhook'
 
 export function WebhookSettings() {
   const { confirm } = useWorkspace()
   const { data, error, reload, setData } = useLoad<Settings>(url)
-  const [editing, setEditing] = useState('')
+  const [editing, setEditing] = useState<Editor | null>(null)
   const [secret, setSecret] = useState('')
   if (error) return <ErrorState message={error} retry={reload} />
   if (!data) return <Spinner />
@@ -74,94 +82,95 @@ export function WebhookSettings() {
       },
     })
   }
-  const facts: [string, ReactNode][] = [
-    ['Status', <Badge value={settings.enabled ? 'enabled' : 'disabled'} />],
-    ['Webhook URL', <Code value={settings.endpoint} copy />],
-    [
-      'Listener',
-      `${settings.host || 'Server bind address'} · port ${settings.port} · ${settings.tls ? 'HTTPS' : 'HTTP'}`,
-    ],
-    [
-      'Certificate',
-      !settings.tls
-        ? 'Not used over HTTP'
-        : settings.certificate
-          ? `${settings.certificate.subject || settings.certificate.names.join(', ') || 'Custom certificate'} · expires ${time(settings.certificate.expires_at)}`
-          : 'Server certificate',
-    ],
-    [
-      'Secret',
-      <>
-        Ending in <code>{settings.secret_hint}</code> · created{' '}
-        <RelativeTime value={settings.secret_at} />
-      </>,
-    ],
-    ['Events', 'Push'],
-  ]
-  if (settings.previous_until) {
-    facts.push([
-      'Previous secret',
-      'Accepted until ' + time(settings.previous_until),
-    ])
-  }
-  if (settings.rejection) {
-    facts.push([
-      'Last rejected',
-      <>
-        {settings.rejection.reason} ·{' '}
-        {settings.rejection.provider || 'unknown provider'} ·{' '}
-        <RelativeTime value={settings.rejection.at} />
-      </>,
-    ])
-  }
   return (
     <>
-      <Panel
-        title="Push webhooks"
-        detail="Signed GitHub and GitLab pushes start releases for enabled project branches."
-        actions={
-          <>
-            <button className="button small" onClick={toggle}>
-              <Power size={14} />
-              {settings.enabled ? 'Stop deliveries' : 'Receive pushes'}
-            </button>
+      <div className="panel setting-rows">
+        <SettingRow
+          icon={Webhook}
+          title="Receive pushes"
+          detail="A signed push from GitHub or GitLab deploys the projects that follow its branch."
+        >
+          <Switch
+            label="Receive pushes"
+            checked={settings.enabled}
+            onChange={toggle}
+          />
+        </SettingRow>
+        <SettingRow
+          icon={Link2}
+          title="Webhook URL"
+          detail="Add it to each repository."
+        >
+          <Code value={settings.endpoint} copy />
+        </SettingRow>
+        <SettingRow
+          icon={KeyRound}
+          title="Secret"
+          detail={
+            <>
+              Ends in <code>{settings.secret_hint}</code>, created{' '}
+              <RelativeTime value={settings.secret_at} />.
+              {settings.previous_until &&
+                ` The previous one works until ${time(settings.previous_until)}.`}
+            </>
+          }
+        >
+          <button className="button small" onClick={regenerate}>
+            Regenerate
+          </button>
+        </SettingRow>
+        <SettingRow
+          icon={RadioTower}
+          title="Listener"
+          detail={listenerText(settings)}
+        >
+          <button
+            className="button small"
+            onClick={() => setEditing('listener')}
+          >
+            Edit
+          </button>
+        </SettingRow>
+        {settings.tls && (
+          <SettingRow
+            icon={ShieldCheck}
+            title="Certificate"
+            detail={certificateText(settings)}
+          >
             <button
               className="button small"
-              onClick={() => setEditing('listener')}
+              onClick={() => setEditing('certificate')}
             >
-              <Pencil size={14} />
-              Listener
+              Change
             </button>
-            {settings.tls && (
-              <button
-                className="button small"
-                onClick={() => setEditing('certificate')}
-              >
-                <ShieldCheck size={14} />
-                Certificate
-              </button>
-            )}
-            <button className="button small" onClick={regenerate}>
-              <KeyRound size={14} />
-              Regenerate secret
-            </button>
-          </>
-        }
-      >
-        <Facts items={facts} />
-      </Panel>
+          </SettingRow>
+        )}
+        {settings.rejection && (
+          <SettingRow
+            icon={ShieldX}
+            title="Last rejected push"
+            detail={
+              <>
+                {settings.rejection.reason},{' '}
+                {settings.rejection.provider || 'unknown provider'},{' '}
+                <RelativeTime value={settings.rejection.at} />
+              </>
+            }
+          />
+        )}
+      </div>
       {editing === 'listener' && (
         <WebhookListener
           settings={settings}
           saved={setData}
-          onClose={() => setEditing('')}
+          onClose={() => setEditing(null)}
         />
       )}
       {editing === 'certificate' && (
         <WebhookCertificate
           settings={settings}
           saved={setData}
-          onClose={() => setEditing('')}
+          onClose={() => setEditing(null)}
         />
       )}
       {secret && (
@@ -184,4 +193,17 @@ export function WebhookSettings() {
       )}
     </>
   )
+}
+
+function listenerText({ host, port, tls }: Settings) {
+  return `Port ${port} over ${tls ? 'HTTPS' : 'HTTP'}` + (host && ' on ' + host)
+}
+
+function certificateText({ certificate }: Settings) {
+  if (!certificate) {
+    return "The server's own certificate"
+  }
+  const name =
+    certificate.subject || certificate.names.join(', ') || 'Custom certificate'
+  return name + ', expires ' + time(certificate.expires_at)
 }

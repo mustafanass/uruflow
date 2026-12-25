@@ -1,5 +1,5 @@
-import { withTab } from '@/shared/utils/url'
 import { Navigate, useSearchParams } from 'react-router-dom'
+
 import { AlertTable } from '@/features/alerts/AlertTable'
 import { useAlertHistory } from '@/features/alerts/useAlertHistory'
 import { useWorkspace } from '@/shared/hooks'
@@ -11,6 +11,8 @@ import {
   Tabs,
   TabPanel,
 } from '@/shared/ui'
+import { withTab } from '@/shared/utils/url'
+
 import { ActivityTimeline } from './ActivityTimeline'
 
 export default function ActivityPage() {
@@ -19,8 +21,21 @@ export default function ActivityPage() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'Alerts' ? 'Alerts' : 'Timeline'
   const state = params.get('state') || ''
-  if (params.get('tab') === 'Audit')
-    return <Navigate replace to="/system?tab=Audit%20log" />
+  if (params.get('tab') === 'Audit') {
+    return <Navigate replace to="/settings/audit" />
+  }
+
+  function filterAlerts(value: string) {
+    const next = new URLSearchParams(params)
+    if (value) {
+      next.set('state', value)
+    } else {
+      next.delete('state')
+    }
+    next.delete('alerts-page.page')
+    setParams(next, { replace: true })
+  }
+
   return (
     <>
       <PageHeader title="Activity" />
@@ -42,42 +57,25 @@ export default function ActivityPage() {
             {tab === 'Timeline' ? (
               <ActivityTimeline alerts={history.rows} />
             ) : (
-              <>
-                <div className="context-filters">
-                  <label>
-                    Status
-                    <select
-                      aria-label="Alert status"
-                      name="state"
-                      value={state}
-                      onChange={(event) =>
-                        setParams(
-                          (current) => {
-                            const next = withTab(current, 'Alerts')
-                            if (event.target.value)
-                              next.set('state', event.target.value)
-                            else next.delete('state')
-                            next.delete('alerts-page.page')
-                            return next
-                          },
-                          { replace: true },
-                        )
-                      }
-                    >
-                      <option value="">All alerts</option>
-                      <option value="active">Active</option>
-                      <option value="resolved">Resolved</option>
-                    </select>
-                  </label>
-                </div>
-                <AlertTable
-                  alerts={history.rows.filter(
-                    (alert) =>
-                      !state || (state === 'resolved') === !!alert.resolved,
-                  )}
-                  onResolved={history.reload}
-                />
-              </>
+              <AlertTable
+                alerts={history.rows.filter(
+                  (alert) =>
+                    !state || (state === 'resolved') === !!alert.resolved,
+                )}
+                onResolved={history.reload}
+                actions={
+                  <select
+                    aria-label="Alert status"
+                    name="state"
+                    value={state}
+                    onChange={(event) => filterAlerts(event.target.value)}
+                  >
+                    <option value="">All alerts</option>
+                    <option value="active">Active</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                }
+              />
             )}
           </Panel>
         )}

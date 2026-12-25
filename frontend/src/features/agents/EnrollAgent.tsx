@@ -5,8 +5,8 @@ import { ArrowRight, Download, ShieldCheck } from 'lucide-react'
 import { api } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
 import { type Enrollment } from '@/shared/types'
-import { Badge, CopyButton, LoadingIndicator, Modal } from '@/shared/ui'
-import { errorText } from '@/shared/utils'
+import { CopyButton, LoadingIndicator, Modal } from '@/shared/ui'
+import { errorText, isOnline } from '@/shared/utils'
 
 export function EnrollAgent({ onClose }: { onClose: () => void }) {
   const { snapshot, notify } = useWorkspace()
@@ -18,7 +18,7 @@ export function EnrollAgent({ onClose }: { onClose: () => void }) {
   const [saved, setSaved] = useState(false)
   const connected =
     result &&
-    snapshot?.agents.find((a) => a.id === result.agent.id)?.status === 'online'
+    isOnline(snapshot?.agents.find((agent) => agent.id === result.agent.id))
   useEffect(() => {
     if (!result || connected || saved) return
     const guard = (event: BeforeUnloadEvent) => {
@@ -39,8 +39,8 @@ export function EnrollAgent({ onClose }: { onClose: () => void }) {
         }),
       )
       notify('Agent enrolled. Complete setup on its machine.')
-    } catch (e) {
-      setError(errorText(e))
+    } catch (failure) {
+      setError(errorText(failure))
     } finally {
       setBusy(false)
     }
@@ -66,7 +66,6 @@ export function EnrollAgent({ onClose }: { onClose: () => void }) {
                   : 'Waiting for the agent’s first authenticated UFP connection.'}
               </p>
             </div>
-            <Badge value={connected ? 'online' : 'pending'} />
           </div>
           <ol className="enrollment-steps">
             <li>
@@ -137,7 +136,7 @@ export function EnrollAgent({ onClose }: { onClose: () => void }) {
             Agent name
             <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               placeholder="runner-01"
               required
               pattern="[a-z0-9](?:[a-z0-9]|-)*"
@@ -165,11 +164,11 @@ export function EnrollAgent({ onClose }: { onClose: () => void }) {
                 <input
                   type="checkbox"
                   checked={roles.includes(item.role)}
-                  onChange={(e) =>
+                  onChange={(event) =>
                     setRoles(
-                      e.target.checked
+                      event.target.checked
                         ? [...roles, item.role]
-                        : roles.filter((r) => r !== item.role),
+                        : roles.filter((role) => role !== item.role),
                     )
                   }
                   autoComplete="off"

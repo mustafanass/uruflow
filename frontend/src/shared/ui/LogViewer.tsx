@@ -119,10 +119,10 @@ export function LogViewer({ url }: { url: string }) {
       { type: 'text/plain' },
     )
     const href = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = href
-    a.download = 'uruflow-logs.txt'
-    a.click()
+    const link = document.createElement('a')
+    link.href = href
+    link.download = 'uruflow-logs.txt'
+    link.click()
     URL.revokeObjectURL(href)
   }
   return (
@@ -133,7 +133,7 @@ export function LogViewer({ url }: { url: string }) {
           <input
             aria-label="Search loaded logs"
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={(event) => setFilter(event.target.value)}
             placeholder="Search loaded output…"
             name="filter"
             autoComplete="off"
@@ -146,7 +146,7 @@ export function LogViewer({ url }: { url: string }) {
             <input
               type="checkbox"
               checked={wrap}
-              onChange={(e) => setWrap(e.target.checked)}
+              onChange={(event) => setWrap(event.target.checked)}
               autoComplete="off"
               spellCheck={false}
             />
@@ -155,7 +155,7 @@ export function LogViewer({ url }: { url: string }) {
           {!['complete', 'unavailable'].includes(state) && (
             <button
               className="button small"
-              onClick={() => setFollowing((v) => !v)}
+              onClick={() => setFollowing((value) => !value)}
             >
               {following ? <Pause size={14} /> : <Play size={14} />}
               {following ? 'Pause follow' : 'Follow latest'}
@@ -167,7 +167,7 @@ export function LogViewer({ url }: { url: string }) {
             aria-label="Reconnect logs"
             onClick={() => {
               completed.current = false
-              setVersion((v) => v + 1)
+              setVersion((value) => value + 1)
             }}
           >
             <RefreshCw size={16} />
@@ -223,29 +223,46 @@ export function LogViewer({ url }: { url: string }) {
             </div>
           ))
         ) : (
-          <EmptyState
-            title={filter ? 'No loaded lines match' : 'Waiting for output'}
-            detail={
-              filter
-                ? 'Try a different search.'
-                : 'New output appears here as the agent reports it. An idle service may not produce new lines.'
-            }
-          />
+          <EmptyState {...emptyText(filter, state)} />
         )}
       </div>
       <div className="log-footer">
         <span>
           {count(visible.length, 'loaded line')}
-          {state === 'complete'
-            ? ' · complete'
-            : state === 'unavailable'
-              ? ' · stream ended'
-              : following
-                ? ' · following latest'
-                : ' · follow paused'}
+          {followText(state, following)}
         </span>
         <span>Closing this view does not cancel a release</span>
       </div>
     </section>
   )
+}
+
+function emptyText(filter: string, state: string) {
+  if (filter) {
+    return {
+      title: 'No loaded lines match',
+      detail: 'Try a different search.',
+    }
+  }
+  if (state === 'complete' || state === 'unavailable') {
+    return {
+      title: 'No output',
+      detail: 'This log ended without any lines.',
+    }
+  }
+  return {
+    title: 'Waiting for output',
+    detail:
+      'New output appears here as the agent reports it. An idle service may not produce new lines.',
+  }
+}
+
+function followText(state: string, following: boolean) {
+  if (state === 'complete') {
+    return ' · complete'
+  }
+  if (state === 'unavailable') {
+    return ' · stream ended'
+  }
+  return following ? ' · following latest' : ' · follow paused'
 }

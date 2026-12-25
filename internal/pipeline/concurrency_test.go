@@ -161,3 +161,51 @@ func TestStopReleasesFleetMutexDuringAgentRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStopIsRememberedUntilTheNextSuccessfulDeploy(t *testing.T) {
+	harness := newHarness(t)
+	if err := harness.store.ReplaceContainers("a1", []models.Container{
+		{ID: "c1", AgentID: "a1", Project: "api", Service: "", State: "running"},
+		{ID: "c2", AgentID: "a1", Project: "api", Service: "removed", State: "running"},
+		{ID: "c3", AgentID: "a1", Project: "other", Service: "web", State: "running"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := harness.pipeline.Stop("api"); err != nil {
+		t.Fatal(err)
+	}
+	stopped, err := harness.store.ListStoppedServices()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make(map[string]bool)
+	for _, service := range stopped {
+		if service.AgentID != "a1" || service.Project != "api" {
+			t.Fatalf("stop recorded %+v", service)
+		}
+		names[service.Service] = true
+	}
+	if len(names) != 2 || !names[""] || !names["removed"] {
+		t.Fatalf("stopped services = %v", names)
+	}
+
+	harness.agent.failRun = true
+	failed, err := harness.pipeline.Trigger("api", nil, models.TriggerManual, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness.await(t, failed.ID, models.StatusFailed)
+	if stopped, _ = harness.store.ListStoppedServices(); len(stopped) != 2 {
+		t.Fatalf("a failed deploy left %+v", stopped)
+	}
+
+	harness.agent.failRun = false
+	release, err := harness.pipeline.Trigger("api", nil, models.TriggerManual, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness.await(t, release.ID, models.StatusSucceeded)
+	if stopped, _ = harness.store.ListStoppedServices(); len(stopped) != 0 {
+		t.Fatalf("a successful deploy left %+v", stopped)
+	}
+}

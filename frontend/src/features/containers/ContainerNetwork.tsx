@@ -1,3 +1,5 @@
+import { Network } from 'lucide-react'
+
 import type { ContainerDetails } from '@/shared/types'
 import { Code, DataTable, Panel } from '@/shared/ui'
 
@@ -8,39 +10,36 @@ export function ContainerNetwork({
 }) {
   return (
     <>
-      <Panel
-        title="Network attachments"
-        detail="Shared attachment is not proof of application traffic."
-      >
+      <Panel title="Networks" icon={Network}>
         <DataTable
           scope="container-network"
           rows={details?.networks || []}
-          rowKey={(n) => n.name}
+          rowKey={(network) => network.name}
           empty={
-            details
-              ? 'No network attachments reported'
-              : 'Network inspection unavailable'
+            details ? 'No networks attached' : 'Network inspection unavailable'
           }
           columns={[
             {
               key: 'name',
               title: 'Network',
-              render: (n) => <strong>{n.name}</strong>,
+              render: (network) => <strong>{network.name}</strong>,
             },
             {
               key: 'address',
               title: 'Address',
-              render: (n) => <Code value={n.address || ''} />,
+              className: 'nowrap',
+              render: (network) => <Code value={network.address || ''} />,
             },
             {
               key: 'gateway',
               title: 'Gateway',
-              render: (n) => <Code value={n.gateway || ''} />,
+              className: 'nowrap',
+              render: (network) => <Code value={network.gateway || ''} />,
             },
             {
               key: 'aliases',
               title: 'Aliases',
-              render: (n) => (n.aliases || []).join(', ') || '—',
+              render: (network) => (network.aliases || []).join(', ') || '—',
             },
           ]}
         />

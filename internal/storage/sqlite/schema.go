@@ -155,6 +155,16 @@ CREATE TABLE IF NOT EXISTS containers (
 	FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS stopped_services (
+	agent_id   TEXT NOT NULL,
+	project    TEXT NOT NULL,
+	service    TEXT NOT NULL,
+	stopped_at DATETIME NOT NULL,
+	PRIMARY KEY (agent_id, project, service),
+	FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
+	FOREIGN KEY (project) REFERENCES projects(name) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS alerts (
 	id          TEXT PRIMARY KEY,
 	agent_id    TEXT NOT NULL DEFAULT '',

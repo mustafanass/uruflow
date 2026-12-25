@@ -22,8 +22,8 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
       })
       onClose()
       window.dispatchEvent(new Event('uruflow:unauthorized'))
-    } catch (e) {
-      setError(errorText(e))
+    } catch (failure) {
+      setError(errorText(failure))
       setBusy(false)
     }
   }
@@ -44,7 +44,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
           <PasswordInput
             autoComplete="current-password"
             value={current}
-            onChange={(e) => setCurrent(e.target.value)}
+            onChange={(event) => setCurrent(event.target.value)}
             required
             name="current"
             spellCheck={false}
@@ -58,7 +58,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
             minLength={15}
             maxLength={72}
             value={next}
-            onChange={(e) => setNext(e.target.value)}
+            onChange={(event) => setNext(event.target.value)}
             required
             name="next"
             spellCheck={false}

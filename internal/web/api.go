@@ -53,6 +53,7 @@ func (h *Handler) routes(router *gin.Engine) {
 	documents.PUT("/variables", h.saveProjectDocument)
 	documents.Match([]string{"GET", "HEAD"}, "/push", h.getPushSettings)
 	documents.PUT("/push", h.setPushSource)
+	documents.Match([]string{"GET", "HEAD"}, "/changes", h.projectChanges)
 	documents.POST("/deploy", h.projectAction)
 	documents.POST("/rollback", h.projectAction)
 	documents.POST("/stop", h.projectAction)

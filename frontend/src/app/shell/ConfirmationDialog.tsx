@@ -42,8 +42,8 @@ export function ConfirmationDialog() {
               await confirmation.run()
               notify(confirmation.success || 'Request accepted')
               confirm(null)
-            } catch (e) {
-              setError(errorText(e))
+            } catch (failure) {
+              setError(errorText(failure))
             } finally {
               setBusy(false)
             }

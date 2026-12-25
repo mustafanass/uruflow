@@ -86,7 +86,7 @@ A non-local public origin must use HTTPS. Direct HTTPS supports HTTP/2. Built as
 
 ### Registry and agent reporting
 
-**Settings → Registry** and **Settings → Agent reporting** hold:
+**Settings → Registry** and **Settings → Agents** hold:
 
 | Setting         | Default                   | Meaning                                                                                        |
 | --------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ The listener exposes `POST <path>` and `GET /health`. Public Git providers need 
 
 GitHub uses a push event, `application/json`, a delivery ID and `X-Hub-Signature-256`. GitLab uses a push event, event UUID and `X-Gitlab-Token`. Repeated delivery IDs are retained for 30 days and acknowledged without another attempt. Branch references use `refs/heads/*`.
 
-**Recent deliveries** lists signed pushes from the last 30 days with their result: `started`, `queued`, `ignored` when no enabled branch matches, or `failed`. The panel also shows the last rejected request, such as a wrong secret or deliveries turned off.
+**Recent pushes** lists signed pushes from the last 30 days with their result: `started`, `queued`, `ignored` when no enabled branch matches, or `failed`. The panel also shows the last rejected request, such as a wrong secret or deliveries turned off.
 
 Each project's **Settings** tab enables deploy on push per repository and branch. A matching push releases exactly the pushed commit. A push that arrives while the project is busy is queued, the newest commit wins, and it starts when the project becomes idle; the queue does not survive a server restart. The response lists each matched project as `started`, `queued` or `failed`. GitHub `ping` events are acknowledged. [Deployments](deployments.md) describes how releases start.
 

@@ -1,117 +1,176 @@
-import { RelativeTime } from '@/shared/ui/RelativeTime'
 import { Container as ContainerIcon } from 'lucide-react'
 
-import { segment } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
-import { type Container } from '@/shared/types'
-import { Badge, DataTable, Spinner } from '@/shared/ui'
-import { bytes, containerState, fresh } from '@/shared/utils'
+import type { Container } from '@/shared/types'
+import {
+  Badge,
+  DataTable,
+  ResourceTitle,
+  Spinner,
+  UsageMeter,
+} from '@/shared/ui'
+import { bytes, count } from '@/shared/utils'
+
+import { containerPath } from './container-path'
+import {
+  compareWorkloads,
+  containerWorkload,
+  cpuShare,
+  isFailing,
+  serviceLabel,
+  type Workload,
+  workloadNote,
+  workloadPriority,
+} from './workload'
+import { WorkloadBadge } from './WorkloadBadge'
+
+const frequentRestarts = 3
+
+interface Row {
+  workload: Workload
+  label: string
+  machine: string
+  cpuShare: number | null
+}
 
 export function ContainerTable({ containers }: { containers: Container[] }) {
   const { snapshot } = useWorkspace()
   if (!snapshot) {
     return <Spinner />
   }
+  const workloads = containers.map((container) =>
+    containerWorkload(container, snapshot),
+  )
+  const failing = workloads.filter(isFailing).length
+  const projects = new Map(
+    snapshot.projects.map((project) => [project.name, project]),
+  )
+  const agents = new Map(snapshot.agents.map((agent) => [agent.id, agent]))
+  const rows: Row[] = []
+  for (const workload of workloads.sort(compareWorkloads)) {
+    const project = projects.get(workload.project)
+    const agent = agents.get(workload.agentID)
+    rows.push({
+      workload,
+      label: project
+        ? serviceLabel(workload.service, project)
+        : workload.service,
+      machine: agent?.name || workload.agentID,
+      cpuShare: workload.container ? cpuShare(workload.container, agent) : null,
+    })
+  }
+  const machines = new Set(workloads.map((workload) => workload.agentID))
   return (
     <DataTable
       scope="container-table"
-      rows={containers}
-      rowKey={(c) => c.agent_id + '/' + c.id}
-      rowHref={(c) => `/containers/${segment(c.agent_id)}/${segment(c.id)}`}
-      searchText={(c) =>
-        c.name +
-        ' ' +
-        c.project +
-        ' ' +
-        c.service +
-        ' ' +
-        snapshot.agents.find((a) => a.id === c.agent_id)?.name +
-        ' ' +
-        containerState(c, snapshot)
+      rows={rows}
+      rowKey={(row) => row.workload.key}
+      rowHref={rowPath}
+      searchText={searchText}
+      placeholder="Find a container…"
+      empty="No containers yet"
+      emptyDetail="Containers appear here after a project is deployed."
+      actions={
+        failing > 0 && (
+          <Badge
+            tone="bad"
+            label={`${failing} of ${count(workloads.length, 'container')} not ready`}
+          />
+        )
       }
-      empty="No managed containers reported"
-      emptyDetail="Deployed containers appear after a runner sends a complete inventory."
       columns={[
         {
           key: 'name',
           title: 'Container',
-          render: (c) => (
-            <div className="resource-title">
-              <span className="resource-icon container">
-                <ContainerIcon size={18} />
-              </span>
-              <div>
-                <strong>{c.name}</strong>
-                <small>
-                  {c.project || 'System workload'}
-                  {c.service ? ' / ' + c.service : ''}
-                </small>
-              </div>
-            </div>
+          render: ({ workload, label }) => (
+            <ResourceTitle
+              icon={ContainerIcon}
+              name={label}
+              detail={workload.project || 'Outside any project'}
+            />
           ),
-          sort: (c) => c.name,
+          sort: (row) => row.label,
         },
         {
           key: 'state',
-          title: 'Observed state',
-          render: (c) => <Badge value={containerState(c, snapshot)} />,
-          sort: (c) => containerState(c, snapshot),
+          title: 'Status',
+          render: (row) => <WorkloadBadge workload={row.workload} />,
+          sort: (row) => workloadPriority(row.workload),
         },
-        {
-          key: 'agent',
-          title: 'Host',
-          render: (c) =>
-            snapshot.agents.find((a) => a.id === c.agent_id)?.name ||
-            c.agent_id,
-        },
+        ...(machines.size > 1
+          ? [
+              {
+                key: 'agent',
+                title: 'Machine',
+                className: 'nowrap',
+                render: (row: Row) => row.machine,
+                sort: (row: Row) => row.machine,
+              },
+            ]
+          : []),
         {
           key: 'cpu',
           title: 'CPU',
-          render: (c) =>
-            c.stats_available &&
-            fresh(
-              snapshot.agents.find((a) => a.id === c.agent_id),
-              c.observed_at,
-            ) ? (
-              c.cpu_percent.toFixed(1) + '%'
-            ) : (
-              <span className="muted">Unavailable</span>
-            ),
+          render: ({ workload: { container, measured }, cpuShare }) => (
+            <UsageMeter
+              value={
+                measured && container && container.cpu_percent.toFixed(1) + '%'
+              }
+              share={cpuShare}
+            />
+          ),
+          sort: ({ workload: { container, measured } }) =>
+            measured && container ? container.cpu_percent : -1,
+          descending: true,
         },
         {
           key: 'memory',
           title: 'Memory',
-          render: (c) =>
-            c.stats_available &&
-            fresh(
-              snapshot.agents.find((a) => a.id === c.agent_id),
-              c.observed_at,
-            ) ? (
-              bytes(c.memory_usage)
-            ) : (
-              <span className="muted">Unavailable</span>
-            ),
+          render: ({ workload: { container, measured, memoryShare } }) => (
+            <UsageMeter
+              value={measured && container && bytes(container.memory_usage)}
+              share={memoryShare}
+            />
+          ),
+          sort: ({ workload: { container, measured } }) =>
+            measured && container ? container.memory_usage : -1,
+          descending: true,
         },
         {
           key: 'restarts',
           title: 'Restarts',
-          render: (c) => (
-            <span className={c.restart_count > 3 ? 'warning-text' : ''}>
-              {c.restart_count}
-            </span>
-          ),
-          sort: (c) => c.restart_count,
-        },
-        {
-          key: 'sample',
-          title: 'Sample',
-          render: (c) => (
-            <span className="muted nowrap">
-              <RelativeTime value={c.observed_at} />
-            </span>
-          ),
+          render: (row) => <Restarts count={restartCount(row)} />,
+          sort: restartCount,
+          descending: true,
         },
       ]}
     />
   )
+}
+
+function Restarts({ count }: { count: number }) {
+  return (
+    <span className={count > frequentRestarts ? 'warning-text' : 'muted'}>
+      {count}
+    </span>
+  )
+}
+
+function restartCount({ workload }: Row) {
+  return workload.container?.restart_count || 0
+}
+
+function rowPath({ workload: { container } }: Row) {
+  return container && containerPath(container)
+}
+
+function searchText({ workload, machine }: Row) {
+  return [
+    workload.container?.name,
+    workload.project,
+    workload.service,
+    machine,
+    workload.state,
+    workloadNote(workload),
+  ].join(' ')
 }

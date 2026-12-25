@@ -96,14 +96,24 @@ func (s *Store) ListAgents() ([]models.Agent, error) {
 }
 
 func (s *Store) DeleteAgent(id string) error {
-	result, err := s.db.Exec(`DELETE FROM agents WHERE id = ?`, id)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(`DELETE FROM agents WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
 	if affected, _ := result.RowsAffected(); affected == 0 {
 		return storage.ErrNotFound
 	}
-	return nil
+	if _, err := tx.Exec(`UPDATE alerts SET resolved = 1, resolved_at = ? WHERE agent_id = ? AND resolved = 0`,
+		time.Now(), id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 type scanner interface {

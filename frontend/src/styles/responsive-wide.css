@@ -40,17 +40,36 @@
   }
 }
 
+@media (max-width: 1150px) {
+  .data-table th,
+  .data-table td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .data-table th {
+    min-width: 0;
+  }
+  .data-table th:first-child,
+  .data-table td:first-child {
+    padding-left: 16px;
+  }
+  .data-table .resource-title {
+    gap: 9px;
+    min-width: 0;
+  }
+  .data-table .usage-meter {
+    width: 58px;
+    min-width: 0;
+  }
+  .data-table .services-cell {
+    width: 114px;
+  }
+  .data-table .workload-blocks {
+    width: 94px;
+  }
+}
+
 @media (max-width: 1020px) {
-  .release-timeline {
-    gap: 16px;
-    padding: 22px 17px;
-  }
-  .release-stage {
-    gap: 8px;
-  }
-  .release-stage p {
-    font-size: 12px;
-  }
   .global-search {
     max-width: unset;
     width: 370px;
@@ -59,12 +78,6 @@
   }
   .topbar {
     height: 60px;
-  }
-  .metric-strip > div {
-    padding: 0 17px;
-  }
-  .metric-strip strong {
-    font-size: 21px;
   }
   .modal.wide {
     width: 680px;

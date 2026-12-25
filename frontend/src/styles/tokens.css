@@ -25,9 +25,6 @@
   --warn: #8b6725;
   --warn-surface: #fbf5e7;
   --warn-border: #e9d9b4;
-  --violet: #707aa0;
-  --violet-surface: #f0f1f8;
-  --violet-border: #e0e3ef;
   --shadow: #0b2444;
   --navy: #0b2444;
   --nav-surface: #163252;
@@ -45,11 +42,7 @@
   --log-muted: #8faac5;
   --danger-fill: #af414c;
   --danger-hover: #9f3440;
-  --graph-grid: #cbd6e1;
-  --graph-edge: #a6b7c8;
-  --graph-dependency: #b3944f;
-  --graph-service: #c6a65c;
-  --graph-node: #7d9dbb;
+  --connection: #a6b7c8;
 }
 
 :root[data-theme='light'] {
@@ -77,15 +70,8 @@
   --warn: #e3bd69;
   --warn-surface: #342e20;
   --warn-border: #66542f;
-  --violet: #b2b6df;
-  --violet-surface: #2a2d44;
-  --violet-border: #474b70;
   --shadow: #000000;
-  --graph-grid: #304357;
-  --graph-edge: #7189a1;
-  --graph-dependency: #c6a65c;
-  --graph-service: #e3bd69;
-  --graph-node: #91b9e0;
+  --connection: #7189a1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -110,14 +96,7 @@
     --warn: #e3bd69;
     --warn-surface: #342e20;
     --warn-border: #66542f;
-    --violet: #b2b6df;
-    --violet-surface: #2a2d44;
-    --violet-border: #474b70;
     --shadow: #000000;
-    --graph-grid: #304357;
-    --graph-edge: #7189a1;
-    --graph-dependency: #c6a65c;
-    --graph-service: #e3bd69;
-    --graph-node: #91b9e0;
+    --connection: #7189a1;
   }
 }

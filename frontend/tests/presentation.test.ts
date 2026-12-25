@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { currentRelease } from '../src/features/projects/release-state.ts'
 import type { Release } from '../src/shared/types/release.ts'
 import type { Snapshot } from '../src/shared/types/observation.ts'
-import { count, duration } from '../src/shared/utils/format.ts'
+import { bytes, count, duration } from '../src/shared/utils/format.ts'
 import { statusTone } from '../src/shared/utils/status.ts'
 
 test('rollout phases are amber while failures remain distinct', () => {
@@ -18,7 +18,16 @@ test('rollout phases are amber while failures remain distinct', () => {
     assert.equal(statusTone(state), 'warn')
   assert.equal(statusTone('degraded'), 'bad')
   assert.equal(statusTone('unhealthy'), 'bad')
+  assert.equal(statusTone('exited'), 'bad')
   assert.equal(statusTone('running'), 'good')
+})
+
+test('rounds small transfer rates to whole bytes', () => {
+  assert.equal(bytes(0.9995002498750625), '1 B')
+  assert.equal(bytes(0), '0 B')
+  assert.equal(bytes(512), '512 B')
+  assert.equal(bytes(1536), '1.5 KiB')
+  assert.equal(bytes(undefined), 'Unavailable')
 })
 
 test('formats long uptime without an unbounded minute count', () => {
@@ -46,14 +55,18 @@ test('identifies the current release from containers even when the project is de
       { project: 'commerce', state: 'running', details: { release: 'r1' } },
       { project: 'another', state: 'running', details: { release: 'r2' } },
     ],
-  } as Snapshot
+  } as unknown as Snapshot
   assert.equal(currentRelease(snapshot, release), true)
   snapshot.containers[1].details!.release = 'r2'
   assert.equal(currentRelease(snapshot, release), false)
   snapshot.containers[1].details = undefined
   assert.equal(currentRelease(snapshot, release), false)
   snapshot.project_states.commerce = 'degraded'
-  snapshot.containers[1].details = { release: 'r1' }
+  snapshot.containers[1].details = {
+    release: 'r1',
+    exit_code: 0,
+    oom_killed: false,
+  }
   assert.equal(currentRelease(snapshot, release), true)
   snapshot.containers = []
   assert.equal(currentRelease(snapshot, release), false)
