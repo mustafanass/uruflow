@@ -1,6 +1,6 @@
 # Upgrading to URUFLOW 3
 
-URUFLOW 3.2.0 uses the browser for operator work and keeps TLS UFP for server-agent communication. Build and install the server, agents and embedded frontend from the same release.
+URUFLOW 3.2.1 uses the browser for operator work and keeps TLS UFP for server-agent communication. Build and install the server, agents and embedded frontend from the same release.
 
 ## Prepare
 
@@ -16,7 +16,7 @@ build/uruflow version
 build/uruflow-agent version
 ```
 
-Both commands should report `3.2.0`. The frontend package uses the same release version; the running workspace displays the server's reported version.
+Both commands should report `3.2.1`. The frontend package uses the same release version; the running workspace displays the server's reported version.
 
 ## Replace a current UFP installation
 
@@ -29,7 +29,7 @@ SQLite creates the current tables and adds missing columns when opened. The firs
 
 URUFLOW 3 keeps UFP frame version `0x04`. Update agents for independent browser log streams and completion messages. The product major version does not renumber the protocol byte.
 
-Agents on 3.1.0 work with a 3.2.0 server. Agents on 3.0.6 or earlier keep deploying too, but they keep the report interval from their own `agent.yaml`, and project deletion cannot remove their volumes, until they are upgraded.
+Agents on 3.1.0 and 3.2.0 work with a 3.2.1 server. Agents on 3.0.6 or earlier keep deploying too, but they keep the report interval from their own `agent.yaml`, and project deletion cannot remove their volumes, until they are upgraded.
 
 Projects that were stopped before 3.2.0 still count as not running, because the server did not record the stop. Deploy them, or resolve their alerts under **Activity**.
 
@@ -45,7 +45,7 @@ Project editing, deployment, restoration, agent enrollment, observations and log
 
 Check sign-in, account scope, agent connectivity, registry access, project definitions, historical release details and container observations. Verify a safe deployment and restore in staging before routine production changes.
 
-Valid persisted browser sessions survive later server restarts, and streams reconnect. Fresh server and agent reports should show `3.2.0`.
+Valid persisted browser sessions survive later server restarts, and streams reconnect. Fresh server and agent reports should show `3.2.1`.
 
 ## Earlier protocol generations
 

@@ -20,6 +20,7 @@ package observe
 
 import (
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -29,7 +30,12 @@ import (
 	"github.com/mustafanass/uruflow/internal/secrets"
 )
 
-const stateStopped = "stopped"
+const (
+	stateStopped = "stopped"
+	hiddenSource = "<source>"
+)
+
+var sshRepository = regexp.MustCompile(`^(?:[^@:/\s]+@)?([^@:/\s]+:[^@?#\s]+)$`)
 
 type stoppedKey struct {
 	agentID string
@@ -277,7 +283,7 @@ func redactValues(values map[string]string) map[string]string {
 func SafeURL(raw string) string {
 	parsed, err := url.Parse(raw)
 	if err != nil {
-		return "<source>"
+		return safeSSHRepository(raw)
 	}
 	if parsed.Scheme == "" {
 		return raw
@@ -286,6 +292,14 @@ func SafeURL(raw string) string {
 	parsed.RawQuery = ""
 	parsed.Fragment = ""
 	return parsed.String()
+}
+
+func safeSSHRepository(raw string) string {
+	match := sshRepository.FindStringSubmatch(raw)
+	if match == nil {
+		return hiddenSource
+	}
+	return match[1]
 }
 
 func (s Snapshot) ExpectedState(p models.Project, service models.Service, runner string) string {
