@@ -83,7 +83,7 @@ Start with the affected resource and its latest observation. Release outcomes, c
 
 **A succeeded release now has an exited container.** The container may have stopped after rollout readiness. Open its health details and logs; compare timestamps with the release result.
 
-**A service has no health history.** It needs an `http`, `tcp` or `command` healthcheck in the last deployed configuration, and agent 3.3.0 or later on its runner. Compare the clocks of the server and the runner; they must agree within a few minutes.
+**A service has no health history.** It needs an `http`, `tcp` or `command` healthcheck in the last deployed configuration, and agent 3.3.1 or later on its runner. Compare the clocks of the server and the runner; they must agree within a few minutes.
 
 **A failed replacement disappeared.** Its startup output is copied into the release log before cleanup. Job output also belongs to the release log.
 

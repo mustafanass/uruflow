@@ -87,7 +87,7 @@ const (
 const (
 	AgentConfigSince     = "3.1.0"
 	ResourceRemovalSince = "3.1.0"
-	ServiceChecksSince   = "3.3.0"
+	ServiceChecksSince   = "3.3.1"
 	DefaultMetricsSec    = 10
 	DefaultReconnectSec  = 5
 	MinMetricsSec        = 2

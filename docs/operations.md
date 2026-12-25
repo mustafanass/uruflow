@@ -83,7 +83,7 @@ Each runner keeps testing its services after a deploy, once a minute, with the `
 
 A service is down after three failed checks in a row and works again after two good ones. An open service on its project page shows the last 24 hours on each machine. **Health** on its container page shows 24 hours or 30 days: how many checks passed, how fast the service answered, and its failures over the last two days. Results stay on the runner while the server cannot be reached and arrive when it reconnects; restarting the agent during that time loses them.
 
-The server keeps single results for two days and hourly totals for a year, in `observe.db`. Runners need agent 3.3.0 or later, and their clocks must agree with the server's within a few minutes.
+The server keeps single results for two days and hourly totals for a year, in `observe.db`. Runners need agent 3.3.1 or later, and their clocks must agree with the server's within a few minutes.
 
 ## State and logs
 

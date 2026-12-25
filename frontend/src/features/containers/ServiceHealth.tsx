@@ -72,7 +72,7 @@ function History({
   if (!checks) {
     return (
       <p className="collection-note">
-        No checks yet. They need agent 3.3.0 or later.
+        No checks yet. They need agent 3.3.1 or later.
       </p>
     )
   }
