@@ -51,6 +51,7 @@
   font-size: 12px;
   color: var(--log-text);
   white-space: nowrap;
+  flex-shrink: 0;
   min-width: 55px;
 }
 
