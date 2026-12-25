@@ -9,9 +9,10 @@ import { useWorkspace } from '@/shared/hooks'
 import { Brand } from './Brand'
 
 export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
-  const { snapshot, stale, connection } = useWorkspace()
+  const { snapshot, stale, connection, canAdmin } = useWorkspace()
   const state = connectionText(connection, stale)
   const section = navigationSection(useLocation().pathname)
+  const destinations = navigation.filter((item) => canAdmin || !item.admin)
   const element = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!open) {
@@ -80,7 +81,7 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
           </div>
         </div>
         <nav aria-label="Main navigation">
-          {navigation.map((item) => (
+          {destinations.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -102,7 +103,7 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
               'live-indicator' +
               (stale || connection !== 'live' ? ' stale' : '')
             }
-            to="/settings/server"
+            to="/system/server"
             title={state}
             aria-label={state + ' updates'}
             onClick={close}

@@ -16,7 +16,7 @@ Restrict host access to the server and agent machines. The server controls fleet
 
 ## Browser accounts and permissions
 
-The first administrator is created with the private `<data_dir>/web-setup-token` file. Bootstrap works only before any account exists, and its token is removed after setup. Administrators manage accounts in **Settings → Access**.
+The first administrator is created with the private `<data_dir>/web-setup-token` file. Bootstrap works only before any account exists, and its token is removed after setup. Administrators manage accounts in **System → Users**.
 
 | Role          | Actions                                                                                                                                   |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,7 +36,7 @@ Sessions use random identifiers in HttpOnly, SameSite cookies. HTTPS uses Secure
 
 Only hashes of session identifiers are stored in the private database. Valid sessions survive a server restart. Sessions expire after 30 idle minutes or eight hours total. Password or permission changes invalidate their credential fingerprint. Live streams recheck authentication and close revoked access.
 
-Every user can change their password using the current password, or choose **Sign out** in the top-bar account menu to end their sessions on all devices. Administrators can reset another account's password through **Settings → Access**.
+Every user can change their password using the current password, or choose **Sign out** in the top-bar account menu to end their sessions on all devices. Administrators can reset another account's password through **System → Users**.
 
 ## Administrator recovery
 
@@ -78,7 +78,7 @@ Back up the encrypted database and its matching encryption key together. The cer
 
 GitHub requests use HMAC-SHA256 over the raw body. GitLab requests use a constant-time token comparison. The webhook listener verifies event headers and claims delivery IDs before handling a push. The webhook secret, any uploaded certificate key and the registry password are encrypted with the secret vault and kept outside project secrets, so project configuration cannot reference them. Rotating the registry password sends the new login to connected agents over UFP. A regenerated secret is shown once; the previous secret is accepted for 24 hours. [Configuration](configuration.md#webhooks) owns setup and routing behavior.
 
-Operator mutations require an audit intent record before execution and then record their outcome. Container terminal sessions record the same intent when they open and their outcome when they end. Authentication attempts, access changes and local administrator recovery also leave audit records. Administrators inspect them in **Settings → Audit log**.
+Operator mutations require an audit intent record before execution and then record their outcome. Container terminal sessions record the same intent when they open and their outcome when they end. Authentication attempts, access changes and local administrator recovery also leave audit records. Administrators inspect them in **System → Audit log**.
 
 ## Implementation
 

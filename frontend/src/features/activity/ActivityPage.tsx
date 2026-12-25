@@ -22,7 +22,7 @@ export default function ActivityPage() {
   const tab = params.get('tab') === 'Alerts' ? 'Alerts' : 'Timeline'
   const state = params.get('state') || ''
   if (params.get('tab') === 'Audit') {
-    return <Navigate replace to="/settings/audit" />
+    return <Navigate replace to="/system/audit" />
   }
 
   function filterAlerts(value: string) {

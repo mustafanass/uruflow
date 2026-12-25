@@ -68,7 +68,6 @@ export function RegistryCatalog() {
   return (
     <>
       <Panel
-        title="Images"
         actions={
           <button
             className="button small"

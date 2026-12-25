@@ -2,9 +2,9 @@ import { useState } from 'react'
 
 import { KeyRound, Plus, Trash2, UserRound } from 'lucide-react'
 
-import { AddUser } from '@/features/settings/access/AddUser'
-import { ProjectAccess } from '@/features/settings/access/ProjectAccess'
-import { ResetPassword } from '@/features/settings/access/ResetPassword'
+import { AddUser } from '@/features/system/access/AddUser'
+import { ProjectAccess } from '@/features/system/access/ProjectAccess'
+import { ResetPassword } from '@/features/system/access/ResetPassword'
 import { api, segment } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
 import { type User } from '@/shared/types'
@@ -29,24 +29,22 @@ export function AccessManagement() {
       {error && <ErrorState message={error} retry={reload} />}
       {!error && waiting && <Spinner />}
       {!error && !waiting && (
-        <Panel
-          title="Users"
-          actions={
-            <button
-              className="button primary small"
-              onClick={() => setAdding(true)}
-            >
-              <Plus size={14} />
-              Add user
-            </button>
-          }
-        >
+        <Panel>
           <DataTable
             scope="access-management"
             rows={data || []}
             rowKey={(user) => user.username}
             searchText={(user) => user.username + ' ' + user.role}
             placeholder="Find a user…"
+            actions={
+              <button
+                className="button primary small"
+                onClick={() => setAdding(true)}
+              >
+                <Plus size={14} />
+                Add user
+              </button>
+            }
             columns={[
               {
                 key: 'user',

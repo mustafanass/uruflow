@@ -10,9 +10,10 @@ The browser workspace is the operator interface for URUFLOW. Its pages share liv
 | Projects | Manage project environments and follow releases across the fleet                       |
 | Agents   | Enroll machines, inspect host resources and browse container inventory                 |
 | Activity | Follow deployment, connectivity and alert events; inspect alert history                |
-| Settings | Inspect the server and registry, manage webhooks and access, and review the audit log  |
+| System   | Inspect the server and its stored images, manage users and review the audit log         |
+| Settings | Change the registry, webhooks and agent reporting                                      |
 
-Use **Ctrl/⌘ K** to find projects, agents, containers and releases directly. Resource detail URLs remain stable. Existing links for Infrastructure, Releases, Containers, Alerts, Registry and System open their new locations.
+Use **Ctrl/⌘ K** to find projects, agents, containers and releases directly. Resource detail URLs remain stable. Existing links for Infrastructure, Releases, Containers, Alerts and Registry open their new locations.
 
 Every page follows the same rules. A page about one project, release, agent or container opens with its name, its status and the few numbers that matter. A notice appears only when something needs you, and says why. Lists put what needs you first and show an icon, a status and usage bars for each row. Only the status is coloured, so a problem is said once.
 
@@ -92,28 +93,34 @@ Operators with access to the project see **Terminal** and **Restart** on project
 
 Enrollment displays its setup command once. Save it, then confirm **I saved the enrollment command** before closing an unconnected agent's setup. The dialog also closes after the agent connects. The CA download remains available on Agents.
 
-## Activity and Settings
+## Activity, System and Settings
 
 Activity combines the live event feed with release records and durable alert history. Filter the timeline by event type or resource. **Alerts** puts active conditions first and keeps the resolved ones. Operators can resolve alerts within their project scope. [Operations](operations.md#alerts) lists what raises an alert, and when.
 
-**Settings** holds everything about the server itself. The tabs you see depend on your role:
+**System** shows the server itself and who can use it. The tabs you see depend on your role:
 
-| Tab             | Shown to                 | Holds                                                                                    |
-| --------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
-| Server          | Everyone                 | Server and registry health and version; host usage for people with fleet access          |
-| Registry        | People with fleet access | Every stored image, and the registry settings for administrators                         |
-| Webhooks        | Administrators           | Receiving on or off, listener, certificate and secret, and the recent pushes             |
-| Agents          | Administrators           | How often agents report, how quickly they reconnect, and what each agent uses now        |
-| Access          | Administrators           | Accounts, roles and project grants                                                       |
-| Audit log       | Administrators           | Every administrative action; shared Activity does not expose these records               |
+| Tab       | Shown to                 | Holds                                                                           |
+| --------- | ------------------------ | ------------------------------------------------------------------------------- |
+| Server    | Everyone                 | Server and registry health and version; host usage for people with fleet access |
+| Images    | People with fleet access | Every image stored in the registry                                              |
+| Users     | Administrators           | Accounts, roles and project grants                                              |
+| Audit log | Administrators           | Every administrative action; shared Activity does not expose these records      |
+
+Opening an image loads its digest and size, and a partial manifest reports **Size unknown**.
+
+**Settings** holds what you can change while the server runs. Only administrators see it:
+
+| Tab      | Holds                                                                             |
+| -------- | --------------------------------------------------------------------------------- |
+| Registry | Status, password rotation and how many images to keep for each service            |
+| Webhooks | Receiving on or off, listener, certificate and secret, and the recent pushes      |
+| Agents   | How often agents report, how quickly they reconnect, and what each agent uses now |
 
 Every setting is one row with its control beside it. **Save** appears after you change a value, and **Cancel** restores the saved one. Turning a switch, rotating the registry password or replacing the webhook secret asks for confirmation first.
 
-**Registry** (status, image cleanup and password rotation) keeps the cached image list below its settings. Opening an image loads its digest and size, and a partial manifest reports **Size unknown**.
-
 **Agents** groups the connected agents by the interval they really use, so an agent that does not follow the shared value stands out. Agents that are not connected come last. Until an administrator saves this page once, each agent keeps the values in its own file.
 
-Each tab has its own address, such as `/settings/registry`. Older `/system`, `/registry` and `/settings/deliveries` links open the matching tab.
+Each tab has its own address, such as `/system/users` or `/settings/registry`. Older `/system?tab=Access`, `/registry` and `/settings/deliveries` links open the matching tab.
 
 The live event feed is a bounded server buffer. Release records, alert history and the administrative audit use persistent storage. [Security](security.md) explains roles, project grants and the local account recovery command.
 

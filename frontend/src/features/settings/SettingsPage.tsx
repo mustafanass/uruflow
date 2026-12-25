@@ -3,31 +3,41 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useWorkspace } from '@/shared/hooks'
 import { EmptyState, PageHeader, Tabs, TabPanel } from '@/shared/ui'
 
-import { AccessManagement } from './access/AccessManagement'
 import { AgentReporting } from './AgentReporting'
-import { AuditLog } from './AuditLog'
-import { RegistryPage } from './RegistryPage'
-import { ServerOverview } from './ServerOverview'
-import {
-  type SettingsPath,
-  settingsSections,
-  visibleSections,
-} from './settings-sections'
+import { RegistrySettings } from './RegistrySettings'
 import { WebhookDeliveries } from './WebhookDeliveries'
 import { WebhookSettings } from './WebhookSettings'
 
+type SettingsPath = 'registry' | 'webhooks' | 'agents'
+
+const sections: { path: SettingsPath; label: string }[] = [
+  { path: 'registry', label: 'Registry' },
+  { path: 'webhooks', label: 'Webhooks' },
+  { path: 'agents', label: 'Agents' },
+]
+
 export default function SettingsPage() {
-  const { canAdmin, fleetAccess } = useWorkspace()
+  const { canAdmin } = useWorkspace()
   const { section } = useParams()
   const navigate = useNavigate()
-  const current = settingsSections.find((item) => item.path === section)
-  if (!current) {
-    return <Navigate replace to="/settings/server" />
+  if (!canAdmin) {
+    return (
+      <>
+        <PageHeader title="Settings" />
+        <EmptyState
+          title="Administrator access required"
+          detail="Ask an administrator of this workspace."
+        />
+      </>
+    )
   }
-  const visible = visibleSections(canAdmin, fleetAccess)
+  const current = sections.find((item) => item.path === section)
+  if (!current) {
+    return <Navigate replace to="/settings/registry" />
+  }
 
   function open(label: string) {
-    const next = visible.find((item) => item.label === label)
+    const next = sections.find((item) => item.label === label)
     if (next) {
       navigate('/settings/' + next.path)
     }
@@ -37,23 +47,12 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <Tabs
-        items={visible.map((item) => item.label)}
+        items={sections.map((item) => item.label)}
         value={current.label}
         onChange={open}
       />
       <TabPanel value={current.label}>
-        {visible.includes(current) ? (
-          <SectionContent path={current.path} />
-        ) : (
-          <EmptyState
-            title={
-              current.access === 'admin'
-                ? 'Administrator access required'
-                : 'Access to all projects required'
-            }
-            detail="Ask an administrator of this workspace."
-          />
-        )}
+        <SectionContent path={current.path} />
       </TabPanel>
     </>
   )
@@ -61,10 +60,8 @@ export default function SettingsPage() {
 
 function SectionContent({ path }: { path: SettingsPath }) {
   switch (path) {
-    case 'server':
-      return <ServerOverview />
     case 'registry':
-      return <RegistryPage />
+      return <RegistrySettings />
     case 'webhooks':
       return (
         <>
@@ -74,9 +71,5 @@ function SectionContent({ path }: { path: SettingsPath }) {
       )
     case 'agents':
       return <AgentReporting />
-    case 'access':
-      return <AccessManagement />
-    case 'audit':
-      return <AuditLog />
   }
 }

@@ -33,7 +33,7 @@ Read the setup token on the server:
 sudo cat /var/lib/uruflow/web-setup-token
 ```
 
-Enter the token, choose an administrator username and password, and finish setup. Then sign in. The server consumes the token after creating the first administrator. Add other accounts and project grants in **Settings → Access**.
+Enter the token, choose an administrator username and password, and finish setup. Then sign in. The server consumes the token after creating the first administrator. Add other accounts and project grants in **System → Users**.
 
 ## Enroll an agent
 

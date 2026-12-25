@@ -51,11 +51,11 @@ The agent needs its Docker socket, local state and log paths, and permission to 
 | Deploy, stop or restore a project    | Project header and release history        |
 | Update YAML or variables             | Project → Configuration                   |
 | Apply external file edits            | Projects → Reload definitions             |
-| Inspect host and workload resources  | Agents → Containers and Settings → Server |
+| Inspect host and workload resources  | Agents → Containers and System → Server   |
 | Follow rollout output                | Release Logs tab                          |
 | Inspect a running or exited workload | Container detail tabs                     |
 | Enroll or replace an agent           | Agents                                    |
-| Manage accounts and grants           | Settings → Access                         |
+| Manage accounts and grants           | System → Users                            |
 | Inspect changes and conditions       | Activity timeline and its Alerts view     |
 
 [Browser workspace](interface.md) describes the controls. [Security](security.md) owns account and recovery procedures.
@@ -103,7 +103,7 @@ Agent logs use `log_file` from `agent.yaml`; builders keep checkouts under `<age
 
 ## Registry maintenance
 
-URUFLOW manages the registry container and stores blobs under `<data_dir>/registry`. **Settings → Registry** reads repository names and tags from a persistent server cache. It refreshes after releases and every three minutes. Digest and size load when an image is opened; incomplete metadata shows **Size unknown**. Docker manifests, OCI manifests and image indexes are supported.
+URUFLOW manages the registry container and stores blobs under `<data_dir>/registry`. **System → Images** reads repository names and tags from a persistent server cache. It refreshes after releases and every three minutes. Digest and size load when an image is opened; incomplete metadata shows **Size unknown**. Docker manifests, OCI manifests and image indexes are supported.
 
 Automatic cleanup keeps the latest ten distinct successful images per service by default. Running or last-observed container images, saved pinned images, `latest`, manual tags and shared image-index children remain protected. Change the window in **Settings → Registry**, or set `0` to turn automatic cleanup off. A new window applies from the next cleanup run. Older release records and logs remain; a release whose artifacts expired no longer offers restoration.
 

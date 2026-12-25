@@ -37,7 +37,7 @@ Projects that were stopped before 3.2.0 still count as not running, because the 
 
 Configure the separate `web` listener, default `127.0.0.1:9002`. Use [Configuration](configuration.md#operator-listener) for HTTPS or a local reverse proxy.
 
-For an installation without browser users, use the private setup token to create its first administrator. For an existing browser installation, keep the account database and sign in normally. Review user roles and project grants under **Settings → Access**.
+For an installation without browser users, use the private setup token to create its first administrator. For an existing browser installation, keep the account database and sign in normally. Review user roles and project grants under **System → Users**.
 
 Project editing, deployment, restoration, agent enrollment, observations and logs now use the [browser workspace](interface.md). The `uruflow` command without arguments prints help. Services must invoke `uruflow serve`; agent services invoke `uruflow-agent run`.
 
