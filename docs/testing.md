@@ -114,12 +114,12 @@ For this workspace, regression review includes:
 - Independent filtering, sorting and pagination when a page contains several tables.
 - Page scrolling with the pointer over a table, log following across buffer trimming, and pausing to read older output without moving the surrounding page.
 - Amber rollout progress despite temporary missing or stopped containers, with actual container failures and post-release degradation still visible.
-- Primary destinations, ownership of direct resource links, the Settings tabs of each role, and redirects from retired pages, including `/system?tab=Access`, `/registry` and `/settings/deliveries`.
+- Primary destinations, ownership of direct resource links, the System tabs of each role, Settings for administrators only, and redirects from retired pages, including `/system?tab=Access`, `/registry` and `/settings/deliveries`.
 - Full-width YAML and Secrets & variables tabs, large-file scrolling, modified-tab indicators, and independent edits retained while switching.
 - Simultaneous configuration and variable edits: saving or discarding one must preserve the other’s navigation guard.
 - Combined release overview, first and subsequent release diffs, saved-definition access and stable tab selection during live progress.
 - A project stopped on purpose, whole and in part: neutral **Stopped** on the map, the lists, the services and the container, no alert, and out of **Needs attention**.
-- Scoped active and resolved alert history, event filters, and administrator-only audit access under Settings.
+- Scoped active and resolved alert history, event filters, and administrator-only audit access under System.
 - Account-menu keyboard navigation, focus restoration, theme changes, password changes and sign-out confirmations.
 - Read-only editors during pending saves and idle workspace rendering without a one-second update loop.
 - Selective deployment and the Rebuild all images option; complete release records and live-release identification when unchanged containers keep running.

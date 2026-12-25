@@ -11,7 +11,7 @@ Start with the affected resource and its latest observation. Release outcomes, c
 | Build, job and rollout output       | Release → Logs                                              |
 | Runtime output                      | Container → Logs                                            |
 | Host and container observation time | Agents, Containers and System                               |
-| User actions and access changes     | Settings → Audit log, for administrators                    |
+| User actions and access changes     | System → Audit log, for administrators                      |
 
 ## Browser access and sign-in
 
@@ -23,7 +23,7 @@ Start with the affected resource and its latest observation. Release outcomes, c
 
 **The only administrator's password is lost.** Run the local [administrator recovery command](security.md#administrator-recovery) against the existing server configuration.
 
-**A project is missing for one user.** An administrator should check its exact expanded name under **Settings → Access**. A role alone does not grant non-admin accounts project access.
+**A project is missing for one user.** An administrator should check its exact expanded name under **System → Users**. A role alone does not grant non-admin accounts project access.
 
 ## Server startup
 

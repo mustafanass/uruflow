@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
-import { ProjectAssignments } from '@/features/settings/access/ProjectAssignments'
+import { ProjectAssignments } from '@/features/system/access/ProjectAssignments'
 import { api } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
 import { LoadingIndicator, Modal } from '@/shared/ui'

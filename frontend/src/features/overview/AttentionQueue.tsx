@@ -32,7 +32,7 @@ export function AttentionQueue() {
         ]
       : []),
     ...(fleetAccess && snapshot.registry === 'unavailable'
-      ? [{ text: 'Registry unavailable', to: '/settings/registry' }]
+      ? [{ text: 'Registry unavailable', to: '/system/server' }]
       : []),
   ]
   if (!issues.length)

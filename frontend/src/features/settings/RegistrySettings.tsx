@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { KeyRound, Layers, Package } from 'lucide-react'
 
+import { serverStatus } from '@/features/system/server-status'
 import { api } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
 import type { RegistrySettings as Settings } from '@/shared/types'
@@ -9,7 +10,6 @@ import { Badge, ErrorState, SettingRow, Spinner } from '@/shared/ui'
 import { RelativeTime } from '@/shared/ui/RelativeTime'
 
 import { NumberSetting } from './NumberSetting'
-import { serverStatus } from './server-status'
 import { SettingsForm } from './SettingsForm'
 
 const url = '/api/settings/registry'

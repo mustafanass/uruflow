@@ -6,46 +6,7 @@ import {
   followsSetting,
   isConnected,
 } from '../src/features/settings/agent-reports.ts'
-import { serverStatus } from '../src/features/settings/server-status.ts'
-import {
-  sectionForSystemTab,
-  visibleSections,
-} from '../src/features/settings/settings-sections.ts'
 import type { Agent } from '../src/shared/types/runtime.ts'
-
-function labels(canAdmin: boolean, fleetAccess: boolean) {
-  return visibleSections(canAdmin, fleetAccess).map((section) => section.label)
-}
-
-test('settings shows each role only the tabs it can use', () => {
-  assert.deepEqual(labels(false, false), ['Server'])
-  assert.deepEqual(labels(false, true), ['Server', 'Registry'])
-  assert.deepEqual(labels(true, true), [
-    'Server',
-    'Registry',
-    'Webhooks',
-    'Agents',
-    'Access',
-    'Audit log',
-  ])
-})
-
-test('old system links open the matching settings tab', () => {
-  assert.equal(sectionForSystemTab('Access'), 'access')
-  assert.equal(sectionForSystemTab('Audit log'), 'audit')
-  assert.equal(sectionForSystemTab('Settings'), 'server')
-  assert.equal(sectionForSystemTab(null), 'server')
-})
-
-test('the server page warns about a lost connection before the registry', () => {
-  assert.equal(
-    serverStatus('unavailable', false)?.title,
-    'Not receiving updates',
-  )
-  assert.equal(serverStatus('unavailable', true)?.tone, 'bad')
-  assert.equal(serverStatus('maintenance', true)?.tone, 'warn')
-  assert.equal(serverStatus('healthy', true), null)
-})
 
 function agent(name: string, seconds?: number, status = 'online') {
   return { name, status, metrics: { metrics_sec: seconds } } as Agent

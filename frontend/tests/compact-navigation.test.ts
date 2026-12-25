@@ -9,12 +9,17 @@ import type { Project } from '../src/shared/types/project.ts'
 test('primary destinations retain clear owners for direct resource links', () => {
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ['Overview', 'Projects', 'Agents', 'Activity', 'Settings'],
+    ['Overview', 'Projects', 'Agents', 'Activity', 'System', 'Settings'],
+  )
+  assert.deepEqual(
+    navigation.filter((item) => item.admin).map((item) => item.label),
+    ['Settings'],
   )
   assert.equal(navigationSection('/releases/release-1'), '/projects')
   assert.equal(navigationSection('/containers/runner/container-1'), '/agents')
-  assert.equal(navigationSection('/registry'), '/settings')
-  assert.equal(navigationSection('/system'), '/settings')
+  assert.equal(navigationSection('/registry'), '/system')
+  assert.equal(navigationSection('/system'), '/system')
+  assert.equal(navigationSection('/system/users'), '/system')
   assert.equal(navigationSection('/settings/registry'), '/settings')
   assert.equal(navigationSection('/settings-other'), '/')
   assert.equal(navigationSection('/alerts'), '/activity')
