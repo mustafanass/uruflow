@@ -27,6 +27,7 @@ import (
 
 	"github.com/mustafanass/uruflow/internal/models"
 	"github.com/mustafanass/uruflow/internal/projects"
+	"github.com/mustafanass/uruflow/pkg/logger"
 )
 
 func (e *Engine) createProject(project, environment, input string) error {
@@ -69,6 +70,9 @@ func (e *Engine) deleteProject(project *models.Project) error {
 	}
 	if err := e.server.Store().DeleteProject(project.Name); err != nil {
 		return err
+	}
+	if err := e.server.Checks().DeleteProjectChecks(project.Name); err != nil {
+		logger.Error("[CHECKS] remove the history of %s: %v", project.Name, err)
 	}
 	e.server.ReloadProjects()
 	return nil

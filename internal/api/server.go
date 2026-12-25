@@ -62,6 +62,7 @@ type Server struct {
 	catalogCancel context.CancelFunc
 	cfg           *config.Config
 	store         storage.Store
+	checks        storage.CheckStore
 	link          *link.Server
 	registry      *registry.Registry
 	pipeline      *pipeline.Pipeline
@@ -84,7 +85,7 @@ type Server struct {
 	mu       sync.RWMutex
 }
 
-func NewServer(cfg *config.Config, store storage.Store) (*Server, error) {
+func NewServer(cfg *config.Config, store storage.Store, checks storage.CheckStore) (*Server, error) {
 	if err := cfg.EnsureDirs(); err != nil {
 		return nil, err
 	}
@@ -132,7 +133,7 @@ func NewServer(cfg *config.Config, store storage.Store) (*Server, error) {
 	}, engine)
 
 	feed := activity.New(activity.DefaultCapacity)
-	links := link.NewServer(cfg, store)
+	links := link.NewServer(cfg, store, checks)
 	links.SetActivity(feed)
 	links.SetRegistry(ufp.RegistryConfig{
 		Host:     cfg.Registry.Address(),
@@ -158,6 +159,7 @@ func NewServer(cfg *config.Config, store storage.Store) (*Server, error) {
 	server := &Server{
 		cfg:      cfg,
 		store:    store,
+		checks:   checks,
 		link:     links,
 		registry: images,
 		pipeline: releases,
@@ -338,6 +340,7 @@ func (s *Server) ProjectsDir() string { return s.loader.Dir() }
 
 func (s *Server) Config() *config.Config       { return s.cfg }
 func (s *Server) Store() storage.Store         { return s.store }
+func (s *Server) Checks() storage.CheckStore   { return s.checks }
 func (s *Server) Link() *link.Server           { return s.link }
 func (s *Server) Registry() *registry.Registry { return s.registry }
 func (s *Server) Pipeline() *pipeline.Pipeline { return s.pipeline }

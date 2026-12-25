@@ -189,6 +189,8 @@ HTTP accepts `2xx`. The default HTTP scheme is `http`; probe defaults are `5s` i
 
 The selected native healthcheck owns rollout readiness. Without one, Docker image health or the fallback running window is used. [Deployments](deployments.md#readiness-and-replacement) explains the runtime sequence.
 
+After the release, runners keep testing services with an `http`, `tcp` or `command` healthcheck once a minute, with the same `timeout`; failures within `start_period` of a container start are ignored. [Service health](operations.md#service-health) describes the result.
+
 ## Resource and security controls
 
 `resources.memory` accepts bytes or supported units such as `512MiB`; `cpus` accepts fractional CPU counts, and `pids` limits process count.

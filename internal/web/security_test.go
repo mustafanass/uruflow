@@ -44,9 +44,15 @@ import (
 
 const testPassword = "correct horse battery staple"
 
+type healthRequest struct {
+	service models.ServiceRef
+	span    models.CheckRange
+}
+
 type fixtureOperator struct {
 	Operator
-	calls int
+	calls  int
+	health []healthRequest
 }
 
 func (f *fixtureOperator) Release(id string) (*models.Release, error) {
@@ -67,6 +73,10 @@ func (f *fixtureOperator) RecentAlerts() ([]models.Alert, error) {
 	}, nil
 }
 func (f *fixtureOperator) StopProject(string) error { f.calls++; return nil }
+func (f *fixtureOperator) ServiceHealth(service models.ServiceRef, span models.CheckRange) (models.CheckHistory, error) {
+	f.health = append(f.health, healthRequest{service: service, span: span})
+	return models.CheckHistory{Failures: []models.CheckFailure{{Error: service.Project + " failure"}}}, nil
+}
 func (f *fixtureOperator) ProjectDocument(string, bool) (ops.Document, error) {
 	return ops.Document{Content: "private-secret"}, nil
 }
@@ -128,7 +138,7 @@ func signIn(t *testing.T, h *Handler, user string) (*http.Cookie, string) {
 }
 func TestEveryResourceEndpointRequiresAuthentication(t *testing.T) {
 	h, _ := newConsole(t, &fixtureOperator{}, true)
-	routes := []string{"GET /api/snapshot", "GET /api/stream", "GET /api/trust-root", "POST /api/agents", "DELETE /api/agents/a", "POST /api/projects", "POST /api/projects/reload", "DELETE /api/projects/p", "GET /api/projects/p/configuration", "GET /api/projects/p/variables", "PUT /api/projects/p/configuration", "PUT /api/projects/p/variables", "POST /api/projects/p/deploy", "POST /api/projects/p/rollback", "POST /api/projects/p/stop", "GET /api/projects/p/releases", "GET /api/projects/p/changes", "GET /api/releases/r", "GET /api/releases/r/logs", "GET /api/containers/a/c/logs", "GET /api/images", "GET /api/registry/catalog", "GET /api/images/details", "DELETE /api/images", "POST /api/alerts/a/resolve", "GET /api/users", "POST /api/users", "DELETE /api/users/u", "PUT /api/users/u/role", "PUT /api/users/u/projects", "POST /api/account/password", "GET /api/audit", "DELETE /api/session", "POST /api/session/refresh", "PUT /api/users/u/password", "DELETE /api/account/sessions"}
+	routes := []string{"GET /api/snapshot", "GET /api/stream", "GET /api/trust-root", "POST /api/agents", "DELETE /api/agents/a", "POST /api/projects", "POST /api/projects/reload", "DELETE /api/projects/p", "GET /api/projects/p/configuration", "GET /api/projects/p/variables", "PUT /api/projects/p/configuration", "PUT /api/projects/p/variables", "POST /api/projects/p/deploy", "POST /api/projects/p/rollback", "POST /api/projects/p/stop", "GET /api/projects/p/releases", "GET /api/projects/p/changes", "GET /api/projects/p/health?agent=a&range=day", "GET /api/releases/r", "GET /api/releases/r/logs", "GET /api/containers/a/c/logs", "GET /api/images", "GET /api/registry/catalog", "GET /api/images/details", "DELETE /api/images", "POST /api/alerts/a/resolve", "GET /api/users", "POST /api/users", "DELETE /api/users/u", "PUT /api/users/u/role", "PUT /api/users/u/projects", "POST /api/account/password", "GET /api/audit", "DELETE /api/session", "POST /api/session/refresh", "PUT /api/users/u/password", "DELETE /api/account/sessions"}
 	for _, route := range routes {
 		t.Run(route, func(t *testing.T) {
 			method, path, _ := strings.Cut(route, " ")
@@ -168,7 +178,7 @@ func TestProjectAssignmentsPreventObjectIDGuessing(t *testing.T) {
 	backend := &fixtureOperator{}
 	h, _ := newConsole(t, backend, true)
 	cookie, csrf := signIn(t, h, "operator")
-	for _, route := range []string{"GET /api/projects/private-project/configuration", "GET /api/projects/private-project/variables", "PUT /api/projects/private-project/configuration", "PUT /api/projects/private-project/variables", "POST /api/projects/private-project/deploy", "POST /api/projects/private-project/rollback", "POST /api/projects/private-project/stop", "GET /api/projects/private-project/releases", "GET /api/projects/private-project/changes", "GET /api/releases/private-id", "GET /api/releases/private-id/logs", "GET /api/containers/shared-agent/private-container/logs", "POST /api/alerts/private-alert/resolve"} {
+	for _, route := range []string{"GET /api/projects/private-project/configuration", "GET /api/projects/private-project/variables", "PUT /api/projects/private-project/configuration", "PUT /api/projects/private-project/variables", "POST /api/projects/private-project/deploy", "POST /api/projects/private-project/rollback", "POST /api/projects/private-project/stop", "GET /api/projects/private-project/releases", "GET /api/projects/private-project/changes", "GET /api/projects/private-project/health?agent=shared-agent&range=day", "GET /api/releases/private-id", "GET /api/releases/private-id/logs", "GET /api/containers/shared-agent/private-container/logs", "POST /api/alerts/private-alert/resolve"} {
 		method, path, _ := strings.Cut(route, " ")
 		w := request(h, method, path, `{}`, cookie, csrf)
 		if w.Code != 404 || strings.Contains(w.Body.String(), "private-secret") {
@@ -188,6 +198,33 @@ func TestProjectAssignmentsPreventObjectIDGuessing(t *testing.T) {
 		t.Fatalf("allowed project operation denied: %d %s", w.Code, w.Body.String())
 	}
 }
+func TestServiceHealthIsReadOnlyForAssignedProjects(t *testing.T) {
+	backend := &fixtureOperator{}
+	h, _ := newConsole(t, backend, true)
+	viewer, _ := signIn(t, h, "viewer")
+	path := "/api/projects/assigned-project/health"
+
+	for _, query := range []string{"", "?agent=shared-agent", "?range=day", "?agent=shared-agent&range=year"} {
+		if w := request(h, "GET", path+query, "", viewer, ""); w.Code != 400 {
+			t.Fatalf("query %q: %d %s", query, w.Code, w.Body.String())
+		}
+	}
+	if w := request(h, "GET", "/api/projects/private-project/health?agent=shared-agent&range=day", "", viewer, ""); w.Code != 404 {
+		t.Fatalf("private project: %d %s", w.Code, w.Body.String())
+	}
+	if len(backend.health) != 0 {
+		t.Fatalf("refused requests reached the history: %+v", backend.health)
+	}
+
+	w := request(h, "GET", path+"?agent=shared-agent&service=api&range=month&project=private-project", "", viewer, "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "assigned-project failure") {
+		t.Fatalf("assigned project: %d %s", w.Code, w.Body.String())
+	}
+	expected := healthRequest{service: models.ServiceRef{AgentID: "shared-agent", Project: "assigned-project", Service: "api"}, span: models.CheckRangeMonth}
+	if len(backend.health) != 1 || backend.health[0] != expected {
+		t.Fatalf("history request: %+v", backend.health)
+	}
+}
 func accessSnapshot() observe.Snapshot {
 	return observe.Snapshot{At: time.Now(), Host: &models.Metrics{}, RegistryAddress: "private-registry", Problems: []string{"private-project-path"},
 		Agents:          []models.Agent{{ID: "shared-agent"}, {ID: "private-agent"}},
@@ -198,6 +235,10 @@ func accessSnapshot() observe.Snapshot {
 		Activity:        []activity.Entry{{Sequence: 1, Operation: "allowed-release", Message: "allowed"}, {Sequence: 2, Operation: "private-release", Message: "private-project-activity"}, {Sequence: 3, Source: "shared-agent", Message: "private-project-unscoped-event"}},
 		EmptyPlacements: map[string][]observe.Placement{"assigned-project": {{Service: "allowed-service"}}, "private-project": {{Service: "private-service"}}}, ProjectStates: map[string]string{"assigned-project": "running", "private-project": "running"},
 		ConfigStates: map[string]observe.ConfigState{"assigned-project": observe.ConfigChanged, "private-project": observe.ConfigChanged},
+		Checks: []models.CheckState{
+			{ServiceRef: models.ServiceRef{AgentID: "shared-agent", Project: "assigned-project", Service: "allowed-service"}},
+			{ServiceRef: models.ServiceRef{AgentID: "shared-agent", Project: "private-project", Service: "private-service"}, Error: "private-failure"},
+		},
 	}
 }
 func TestSnapshotAndLiveStreamNeverDiscloseOtherProjects(t *testing.T) {
@@ -222,7 +263,10 @@ func TestSnapshotAndLiveStreamNeverDiscloseOtherProjects(t *testing.T) {
 	if len(visible.ConfigStates) != 1 || len(visible.EmptyPlacements["assigned-project"]) != 1 || visible.ConfigStates["assigned-project"] != observe.ConfigChanged {
 		t.Fatalf("incorrect scoped configuration states: %v", visible.ConfigStates)
 	}
-	if len(s.Projects) != 2 || len(s.Containers) != 3 || len(s.EmptyPlacements) != 2 {
+	if len(visible.Checks) != 1 || visible.Checks[0].Service != "allowed-service" {
+		t.Fatalf("incorrect scoped checks: %+v", visible.Checks)
+	}
+	if len(s.Projects) != 2 || len(s.Containers) != 3 || len(s.EmptyPlacements) != 2 || len(s.Checks) != 2 {
 		t.Fatal("shared snapshot mutated")
 	}
 	server := httptest.NewTLSServer(h)

@@ -38,6 +38,12 @@ const (
 	shortIDSize    = 12
 )
 
+type statusError int
+
+func (s statusError) Error() string {
+	return fmt.Sprintf("http status %d", int(s))
+}
+
 func (r *Runner) waitReady(ctx context.Context, id string, healthcheck *ufp.HealthcheckSpec) error {
 	if healthcheck == nil {
 		return r.docker.WaitReady(ctx, id, settleWindow, readyTimeout)
@@ -112,14 +118,7 @@ func (r *Runner) waitProbe(ctx context.Context, id string, healthcheck *ufp.Heal
 
 		endpoint, err := r.docker.Endpoint(attemptCtx, id, healthcheck.Port)
 		if err == nil {
-			switch healthcheck.Type {
-			case "http":
-				err = probeHTTP(attemptCtx, healthcheck.Scheme, endpoint, healthcheck.Path)
-			case "tcp":
-				err = probeTCP(attemptCtx, endpoint)
-			default:
-				err = fmt.Errorf("unsupported healthcheck type %q", healthcheck.Type)
-			}
+			err = probe(attemptCtx, ufp.CheckType(healthcheck.Type), healthcheck.Scheme, endpoint, healthcheck.Path)
 		}
 		cancel()
 		if err == nil {
@@ -140,6 +139,17 @@ func runtimeFailure(state *docker.State) error {
 		return fmt.Errorf("container exited with code %d", state.ExitCode)
 	}
 	return nil
+}
+
+func probe(ctx context.Context, kind ufp.CheckType, scheme, endpoint, path string) error {
+	switch kind {
+	case ufp.CheckHTTP:
+		return probeHTTP(ctx, scheme, endpoint, path)
+	case ufp.CheckTCP:
+		return probeTCP(ctx, endpoint)
+	default:
+		return fmt.Errorf("unsupported healthcheck type %q", kind)
+	}
 }
 
 func probeTCP(ctx context.Context, endpoint string) error {
@@ -166,7 +176,7 @@ func probeHTTP(ctx context.Context, scheme, endpoint, path string) error {
 	defer response.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("http status %d", response.StatusCode)
+		return statusError(response.StatusCode)
 	}
 	return nil
 }

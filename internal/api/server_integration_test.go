@@ -53,7 +53,12 @@ func integrationServer(t *testing.T) (*Server, string) {
 		t.Fatalf("store: %v", err)
 	}
 	t.Cleanup(func() { store.Close() })
-	server, err := NewServer(cfg, store)
+	checks, err := sqlite.NewCheckStore(cfg.CheckDatabasePath())
+	if err != nil {
+		t.Fatalf("check store: %v", err)
+	}
+	t.Cleanup(func() { checks.Close() })
+	server, err := NewServer(cfg, store, checks)
 	if err != nil {
 		t.Fatalf("server: %v", err)
 	}

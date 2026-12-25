@@ -294,3 +294,39 @@ func TestRedactionRetainsSharedReferenceMetadataWithoutItsSurroundingValue(t *te
 		t.Fatalf("unsafe or missing reference metadata: %s", redacted)
 	}
 }
+
+func TestFailedChecksChangeWhatAServiceShows(t *testing.T) {
+	now := time.Now()
+	project := models.Project{Name: "shop", Runners: []string{"r"}, Services: []models.Service{{Name: "web", Image: "nginx"}}}
+	service := models.ServiceRef{AgentID: "r", Project: "shop", Service: "web"}
+	cases := []struct {
+		name      string
+		state     models.CheckState
+		container string
+		want      string
+	}{
+		{"answers", models.CheckState{Status: models.CheckUp, Outcome: ufp.CheckPassed, CheckedAt: now}, "running", "healthy"},
+		{"one failure", models.CheckState{Status: models.CheckUp, Outcome: ufp.CheckFailed, CheckedAt: now}, "running", "healthy"},
+		{"down", models.CheckState{Status: models.CheckDown, Outcome: ufp.CheckFailed, CheckedAt: now}, "running", "unhealthy"},
+		{"answers again", models.CheckState{Status: models.CheckDown, Outcome: ufp.CheckPassed, CheckedAt: now}, "running", "running"},
+		{"never answered yet", models.CheckState{Status: models.CheckPending, Outcome: ufp.CheckFailed, CheckedAt: now}, "running", "running"},
+		{"old result", models.CheckState{Status: models.CheckDown, Outcome: ufp.CheckFailed, CheckedAt: now.Add(-time.Hour)}, "running", "running"},
+		{"stopped container", models.CheckState{Status: models.CheckDown, Outcome: ufp.CheckNotRunning, CheckedAt: now}, "exited", "exited"},
+	}
+	for _, test := range cases {
+		snapshot := Snapshot{At: now,
+			Agents:     []models.Agent{{ID: "r", Status: models.AgentOnline}},
+			Containers: []models.Container{{AgentID: "r", Project: "shop", Service: "web", State: test.container, Health: "none", ObservedAt: now}},
+			Releases:   []models.Release{{Project: "shop", Status: models.StatusSucceeded}},
+		}
+		test.state.ServiceRef = service
+		snapshot.MarkChecks([]models.CheckState{test.state})
+		if got := snapshot.ContainerState(snapshot.Containers[0], false); got != test.want {
+			t.Fatalf("%s: container is %s, want %s", test.name, got, test.want)
+		}
+		degraded := test.want == "unhealthy" || test.want == "exited"
+		if got := snapshot.ProjectState(project); (got == "degraded") != degraded {
+			t.Fatalf("%s: project is %s", test.name, got)
+		}
+	}
+}

@@ -74,6 +74,7 @@ function fixture(
     empty_placements: { 'shop-prod': placements },
     project_states: { 'shop-prod': values.state || 'running' },
     config_states: { 'shop-prod': values.config || 'deployed' },
+    checks: [],
   } as unknown as Snapshot
   return { project, snapshot, summary: projectSummary(project, snapshot) }
 }

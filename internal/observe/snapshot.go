@@ -26,6 +26,8 @@ import (
 	"time"
 
 	"github.com/mustafanass/uruflow/internal/activity"
+	"github.com/mustafanass/uruflow/internal/docker"
+	"github.com/mustafanass/uruflow/internal/logic"
 	"github.com/mustafanass/uruflow/internal/models"
 	"github.com/mustafanass/uruflow/internal/secrets"
 )
@@ -66,6 +68,7 @@ type Snapshot struct {
 	Problems        []string               `json:"problems"`
 	Registry        string                 `json:"registry"`
 	RegistryAddress string                 `json:"registry_address"`
+	Checks          []models.CheckState    `json:"checks"`
 
 	stopped  map[stoppedKey]bool
 	released map[string]models.Project
@@ -85,6 +88,29 @@ func (s *Snapshot) MarkStopped(services []models.StoppedService) {
 		key := stoppedKey{agentID: container.AgentID, project: container.Project, service: container.Service}
 		if s.stopped[key] && container.State != "running" && container.State != "restarting" {
 			container.State = stateStopped
+		}
+	}
+}
+
+func (s *Snapshot) MarkChecks(states []models.CheckState) {
+	s.Checks = make([]models.CheckState, 0, len(states))
+	current := make(map[models.ServiceRef]models.CheckState, len(states))
+	for _, state := range states {
+		if s.At.Sub(state.CheckedAt) < logic.CheckFreshness {
+			s.Checks = append(s.Checks, state)
+			current[state.ServiceRef] = state
+		}
+	}
+	for i := range s.Containers {
+		container := &s.Containers[i]
+		state, checked := current[models.ServiceRef{AgentID: container.AgentID, Project: container.Project, Service: container.Service}]
+		if !checked || container.State != docker.StateRunning {
+			continue
+		}
+		if state.Failing() {
+			container.Health = docker.HealthUnhealthy
+		} else if state.Status == models.CheckUp && container.Health == docker.HealthNone {
+			container.Health = docker.HealthHealthy
 		}
 	}
 }

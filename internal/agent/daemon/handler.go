@@ -297,6 +297,10 @@ func (d *Daemon) HandleEvent(event *ufp.Event) error {
 		return d.handleRegistry(event)
 	case ufp.TopicAgentConfig:
 		return d.handleAgentConfig(event)
+	case ufp.TopicServiceChecks:
+		return d.handleServiceChecks(event)
+	case ufp.TopicCheckReceipt:
+		return d.handleCheckReceipt(event)
 	}
 	return fmt.Errorf("unsupported event topic %q", event.Topic)
 }

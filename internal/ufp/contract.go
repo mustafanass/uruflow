@@ -63,6 +63,9 @@ const (
 	TopicContainerLog   = "container.log"
 	TopicAgentConfig    = "agent.config"
 	TopicTerminalOutput = "terminal.output"
+	TopicServiceChecks  = "checks.config"
+	TopicCheckReport    = "checks.report"
+	TopicCheckReceipt   = "checks.receipt"
 )
 
 const (
@@ -84,6 +87,7 @@ const (
 const (
 	AgentConfigSince     = "3.1.0"
 	ResourceRemovalSince = "3.1.0"
+	ServiceChecksSince   = "3.3.0"
 	DefaultMetricsSec    = 10
 	DefaultReconnectSec  = 5
 	MinMetricsSec        = 2

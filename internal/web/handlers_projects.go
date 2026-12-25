@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/mustafanass/uruflow/internal/models"
 )
 
 func (h *Handler) createProject(c *gin.Context) {
@@ -91,6 +92,26 @@ func (h *Handler) projectChanges(c *gin.Context) {
 		return
 	}
 	writeJSON(w, 200, changes)
+}
+
+func (h *Handler) serviceHealth(c *gin.Context) {
+	w := c.Writer
+	u := currentUser(c)
+	if !requireProject(w, u, c.Param("name")) {
+		return
+	}
+	span := models.CheckRange(c.Query("range"))
+	service := models.ServiceRef{AgentID: c.Query("agent"), Project: c.Param("name"), Service: c.Query("service")}
+	if service.AgentID == "" || !span.Valid() {
+		writeError(w, 400, "Choose an agent and a range of day or month.")
+		return
+	}
+	history, err := h.operations.ServiceHealth(service, span)
+	if err != nil {
+		writeError(w, 500, "Service health could not be read.")
+		return
+	}
+	writeJSON(w, 200, history)
 }
 
 func (h *Handler) getProjectDocument(c *gin.Context) {

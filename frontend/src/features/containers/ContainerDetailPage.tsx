@@ -20,6 +20,7 @@ import {
 import { RelativeTime } from '@/shared/ui/RelativeTime'
 import { withTab } from '@/shared/utils/url'
 
+import { projectReleases } from '../projects/project-summary'
 import { ContainerMetrics } from './ContainerMetrics'
 import { ContainerOverview } from './ContainerOverview'
 import { ContainerStatus } from './ContainerStatus'
@@ -144,6 +145,7 @@ function ContainerDetail({
         workload={workload}
         container={container}
         project={project}
+        deployed={project && projectReleases(project, snapshot).deployed}
         host={host}
         removed={removed}
       />
@@ -155,7 +157,13 @@ function ContainerDetail({
         }
       />
       <TabPanel value={tab}>
-        {tab === 'Overview' && <ContainerOverview container={container} />}
+        {tab === 'Overview' && (
+          <ContainerOverview
+            container={container}
+            project={project}
+            checkedAt={workload.check?.checked_at}
+          />
+        )}
         {tab === 'Terminal' &&
           (!removed && container.state === 'running' ? (
             <ContainerTerminal agent={container.agent_id} id={container.id} />

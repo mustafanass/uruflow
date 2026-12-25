@@ -14,6 +14,7 @@
 @import './release-path.css';
 @import './settings.css';
 @import './metrics.css';
+@import './health.css';
 @import './logs-editor.css';
 @import './dialogs.css';
 @import './auth.css';

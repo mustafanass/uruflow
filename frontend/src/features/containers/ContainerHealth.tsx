@@ -1,4 +1,4 @@
-import { HeartPulse } from 'lucide-react'
+import { SquareTerminal } from 'lucide-react'
 
 import type { ContainerDetails } from '@/shared/types'
 import { Badge, DataTable, Panel } from '@/shared/ui'
@@ -12,7 +12,7 @@ export function ContainerHealth({
   if (!details?.probes?.length) return null
   return (
     <>
-      <Panel title="Health checks" icon={HeartPulse}>
+      <Panel title="Check output" icon={SquareTerminal}>
         <DataTable
           scope="container-health"
           rows={details?.probes || []}

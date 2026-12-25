@@ -109,6 +109,9 @@ func (c *Client) State(ctx context.Context, id string) (*State, error) {
 	if details.State.Health != nil && details.State.Health.Status != "" {
 		state.Health = details.State.Health.Status
 	}
+	if started, err := time.Parse(time.RFC3339Nano, details.State.StartedAt); err == nil {
+		state.StartedAt = started
+	}
 	return state, nil
 }
 

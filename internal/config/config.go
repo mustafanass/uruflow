@@ -41,6 +41,7 @@ const (
 	DefaultNamespace   = "uruflow"
 	RegistryImage      = "registry:2"
 	DatabaseFile       = "uruflow.db"
+	CheckDatabaseFile  = "observe.db"
 	LogFile            = "uruflow.log"
 )
 
@@ -217,6 +218,10 @@ func (c *Config) UFPAddr() string {
 
 func (c *Config) DatabasePath() string {
 	return filepath.Join(c.Server.DataDir, DatabaseFile)
+}
+
+func (c *Config) CheckDatabasePath() string {
+	return filepath.Join(c.Server.DataDir, CheckDatabaseFile)
 }
 
 func (c *Config) ConfigDir() string {

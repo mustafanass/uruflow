@@ -19,7 +19,6 @@
 package link
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"time"
@@ -234,11 +233,32 @@ func (s *Server) missingContainers(agentID string, containers []models.Container
 		present[serviceKey{project: container.Project, service: container.Service}] = true
 	}
 
-	projects, err := s.store.ListProjects()
+	specs, err := s.releasedProjects(agentID)
 	if err != nil {
 		return nil, err
 	}
 	missing := make([]models.Container, 0)
+	for _, spec := range specs {
+		for _, service := range spec.ServiceList() {
+			if service.EffectiveMode() == models.ServiceModeJob {
+				continue
+			}
+			if present[serviceKey{project: spec.Name, service: service.Name}] {
+				continue
+			}
+			name := containerName(spec.Name, service.Name)
+			missing = append(missing, models.Container{Name: name, Project: spec.Name, Service: service.Name, AgentID: agentID})
+		}
+	}
+	return missing, nil
+}
+
+func (s *Server) releasedProjects(agentID string) ([]models.Project, error) {
+	projects, err := s.store.ListProjects()
+	if err != nil {
+		return nil, err
+	}
+	released := make([]models.Project, 0)
 	for index := range projects {
 		release, err := s.store.LastSuccessfulRelease(projects[index].Name)
 		if err != nil {
@@ -248,24 +268,11 @@ func (s *Server) missingContainers(agentID string, containers []models.Container
 		if spec.Name == "" {
 			spec = projects[index]
 		}
-		if !slices.Contains(spec.Runners, agentID) {
-			continue
-		}
-		for _, service := range spec.ServiceList() {
-			if service.EffectiveMode() == models.ServiceModeJob {
-				continue
-			}
-			if present[serviceKey{project: spec.Name, service: service.Name}] {
-				continue
-			}
-			name := "uruflow-" + spec.Name
-			if service.Name != "" {
-				name = fmt.Sprintf("%s-%s", name, service.Name)
-			}
-			missing = append(missing, models.Container{Name: name, Project: spec.Name, Service: service.Name, AgentID: agentID})
+		if slices.Contains(spec.Runners, agentID) {
+			released = append(released, spec)
 		}
 	}
-	return missing, nil
+	return released, nil
 }
 
 func (s *Server) awaitReturn(agentID, agentName string) {

@@ -62,7 +62,10 @@ func (e *Engine) RemoveAgent(name string) error {
 	if err != nil {
 		return err
 	}
-	return services.DeleteAgent(e.server.Store(), e.server.Link().Revoke, agent.ID)
+	if err := services.DeleteAgent(e.server.Store(), e.server.Link().Revoke, agent.ID); err != nil {
+		return err
+	}
+	return e.server.Checks().DeleteAgentChecks(agent.ID)
 }
 func (e *Engine) TrustRoot() ([]byte, error) { return os.ReadFile(e.server.Config().CACertPath()) }
 func shellQuote(value string) string         { return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'" }

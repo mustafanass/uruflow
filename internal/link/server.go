@@ -50,6 +50,7 @@ type Events interface {
 type Server struct {
 	cfg      *config.Config
 	store    storage.Store
+	checks   storage.CheckStore
 	registry ufp.RegistryConfig
 	agents   *ufp.AgentConfig
 	activity *activity.Feed
@@ -71,11 +72,12 @@ type Server struct {
 	subMu       sync.RWMutex
 }
 
-func NewServer(cfg *config.Config, store storage.Store) *Server {
+func NewServer(cfg *config.Config, store storage.Store, checks storage.CheckStore) *Server {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Server{
 		cfg:          cfg,
 		store:        store,
+		checks:       checks,
 		ctx:          ctx,
 		cancel:       cancel,
 		sessions:     make(map[string]*Session),

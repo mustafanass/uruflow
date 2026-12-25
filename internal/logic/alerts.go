@@ -32,6 +32,7 @@ const (
 	KindDisk          = "high_disk"
 	KindContainerDown = "container_down"
 	KindAgentOffline  = "agent_offline"
+	KindServiceDown   = "service_down"
 )
 
 const (
@@ -106,6 +107,11 @@ func ResourceHigh(agentID, agentName, kind string, severity models.Severity) *mo
 func ContainerDown(agentID, agentName, container string) *models.Alert {
 	return newAlert(agentID, agentName, KindContainerDown,
 		fmt.Sprintf("Container %s is not running", container), models.SeverityCritical)
+}
+
+func ServiceDown(agentID, agentName, service string) *models.Alert {
+	return newAlert(agentID, agentName, KindServiceDown,
+		fmt.Sprintf("Service %s fails its health check", service), models.SeverityCritical)
 }
 
 func AgentOffline(agentID, agentName string) *models.Alert {

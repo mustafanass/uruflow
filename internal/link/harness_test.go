@@ -108,7 +108,13 @@ func newTestServer(t *testing.T) (*Server, *sqlite.Store, string) {
 	}
 	t.Cleanup(func() { store.Close() })
 
-	server := NewServer(cfg, store)
+	checks, err := sqlite.NewCheckStore(cfg.CheckDatabasePath())
+	if err != nil {
+		t.Fatalf("open check store: %v", err)
+	}
+	t.Cleanup(func() { checks.Close() })
+
+	server := NewServer(cfg, store, checks)
 	server.SetRegistry(ufp.RegistryConfig{
 		Host: "127.0.0.1:5000", Username: "uruflow", Password: "secret", CACert: caPEM,
 	})

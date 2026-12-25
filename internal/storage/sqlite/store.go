@@ -68,7 +68,21 @@ var addedColumns = []column{
 }
 
 func New(path string) (*Store, error) {
+	db, err := open(path, schema)
+	if err != nil {
+		return nil, err
+	}
 
+	store := &Store{db: db}
+	if err := store.addMissingColumns(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("upgrade schema: %w", err)
+	}
+
+	return store, nil
+}
+
+func open(path, tables string) (*sql.DB, error) {
 	if path != ":memory:" {
 		file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
 		if err != nil {
@@ -91,18 +105,11 @@ func New(path string) (*Store, error) {
 
 	db.SetMaxOpenConns(1)
 
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(tables); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
-
-	store := &Store{db: db}
-	if err := store.addMissingColumns(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("upgrade schema: %w", err)
-	}
-
-	return store, nil
+	return db, nil
 }
 
 func (s *Store) addMissingColumns() error {

@@ -25,6 +25,7 @@ import (
 
 	"github.com/mustafanass/uruflow/internal/ufp"
 	"github.com/mustafanass/uruflow/internal/version"
+	"github.com/mustafanass/uruflow/pkg/logger"
 )
 
 type Session struct {
@@ -33,6 +34,7 @@ type Session struct {
 	identity *ufp.Identity
 	host     string
 	ready    atomic.Bool
+	checks   []ufp.ServiceCheck
 }
 
 func newSession(server *Server, conn *ufp.Conn, identity *ufp.Identity, host string) *Session {
@@ -61,6 +63,19 @@ func (s *Session) HandleEvent(event *ufp.Event) error {
 			return err
 		}
 		s.server.applyMetrics(s.identity, metrics, time.Now())
+		if err := s.syncChecks(); err != nil {
+			logger.Error("[LINK] service checks of %s: %v", s.identity.Name, err)
+		}
+
+	case ufp.TopicCheckReport:
+		if !ufp.HasRole(s.identity.Roles, ufp.RoleRunner) {
+			return fmt.Errorf("ufp: role does not allow service checks")
+		}
+		var report ufp.CheckReport
+		if err := event.Decode(&report); err != nil {
+			return err
+		}
+		s.receiveChecks(report, time.Now())
 
 	case ufp.TopicJobLog:
 		var entry ufp.JobLog

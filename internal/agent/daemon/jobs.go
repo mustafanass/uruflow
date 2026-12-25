@@ -52,6 +52,12 @@ func (d *Daemon) beginJob(project, jobID string) (*activeJob, bool, error) {
 	return job, true, nil
 }
 
+func (d *Daemon) projectBusy(project string) bool {
+	d.jobMu.Lock()
+	defer d.jobMu.Unlock()
+	return d.jobs[project] != nil
+}
+
 func (d *Daemon) endJob(project string, job *activeJob) {
 	d.jobMu.Lock()
 	if d.jobs[project] == job {

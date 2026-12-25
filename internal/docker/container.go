@@ -43,13 +43,14 @@ const (
 )
 
 type State struct {
-	ID       string
-	Image    string
-	SpecHash string
-	Status   string
-	Health   string
-	ExitCode int
-	Restarts int
+	ID        string
+	Image     string
+	SpecHash  string
+	Status    string
+	Health    string
+	ExitCode  int
+	Restarts  int
+	StartedAt time.Time
 }
 
 type Container struct {

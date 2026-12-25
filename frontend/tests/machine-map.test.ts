@@ -87,6 +87,7 @@ function snapshot(
     empty_placements: emptyPlacements,
     project_states: projectStates,
     config_states: configStates,
+    checks: [],
   } as unknown as Snapshot
 }
 

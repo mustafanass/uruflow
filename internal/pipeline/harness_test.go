@@ -187,7 +187,13 @@ func newHarness(t *testing.T) *harness {
 		t.Fatalf("save project: %v", err)
 	}
 
-	links := link.NewServer(cfg, store)
+	checks, err := sqlite.NewCheckStore(filepath.Join(dir, "observe.db"))
+	if err != nil {
+		t.Fatalf("check store: %v", err)
+	}
+	t.Cleanup(func() { checks.Close() })
+
+	links := link.NewServer(cfg, store, checks)
 	links.SetRegistry(ufp.RegistryConfig{
 		Host: "127.0.0.1:5000", Username: "uruflow", Password: "secret", CACert: caPEM,
 	})

@@ -72,6 +72,11 @@ func visibleSnapshot(s observe.Snapshot, u *storage.ConsoleUser) observe.Snapsho
 			addAgent(c.AgentID)
 		}
 	}
+	for _, state := range s.Checks {
+		if u.CanProject(state.Project) {
+			v.Checks = append(v.Checks, state)
+		}
+	}
 	for _, a := range s.Agents {
 		if agents[a.ID] {
 			v.Agents = append(v.Agents, a)

@@ -73,7 +73,12 @@ func settingsEngine(t *testing.T, cfg *config.Config) (*Engine, *sqlite.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { store.Close() })
-	server, err := api.NewServer(cfg, store)
+	checks, err := sqlite.NewCheckStore(cfg.CheckDatabasePath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { checks.Close() })
+	server, err := api.NewServer(cfg, store, checks)
 	if err != nil {
 		t.Fatal(err)
 	}
