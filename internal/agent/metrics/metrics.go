@@ -80,3 +80,14 @@ func (c *Collector) Collect() (*System, error) {
 	m.LoadAvg = c.getLoadAvg()
 	return m, nil
 }
+
+func (c *Collector) DiskPercent(path string) (float64, error) {
+	used, total, err := c.getDiskInfo(path)
+	if err != nil {
+		return 0, fmt.Errorf("read disk usage of %s: %w", path, err)
+	}
+	if total == 0 {
+		return 0, fmt.Errorf("filesystem of %s reports no capacity", path)
+	}
+	return float64(used) / float64(total) * 100, nil
+}

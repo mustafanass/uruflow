@@ -22,12 +22,17 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
+	"time"
 )
+
+const missingReference = "<none>"
 
 type Auth struct {
 	Username      string `json:"username"`
@@ -42,6 +47,72 @@ type pullProgress struct {
 
 type imageDetails struct {
 	RepoDigests []string `json:"RepoDigests"`
+}
+
+type Image struct {
+	ID        string
+	Tags      []string
+	Digests   []string
+	CreatedAt time.Time
+}
+
+type imageEntry struct {
+	ID          string   `json:"Id"`
+	RepoTags    []string `json:"RepoTags"`
+	RepoDigests []string `json:"RepoDigests"`
+	Created     int64    `json:"Created"`
+}
+
+func (c *Client) Images(ctx context.Context) ([]Image, error) {
+	var entries []imageEntry
+	if err := c.get(ctx, "/images/json", &entries); err != nil {
+		return nil, fmt.Errorf("list images: %w", err)
+	}
+
+	images := make([]Image, 0, len(entries))
+	for _, entry := range entries {
+		images = append(images, Image{
+			ID:        entry.ID,
+			Tags:      presentReferences(entry.RepoTags),
+			Digests:   presentReferences(entry.RepoDigests),
+			CreatedAt: time.Unix(entry.Created, 0),
+		})
+	}
+	return images, nil
+}
+
+func (c *Client) UsedImages(ctx context.Context) (map[string]bool, error) {
+	var entries []listEntry
+	if err := c.get(ctx, "/containers/json?all=true", &entries); err != nil {
+		return nil, fmt.Errorf("list images in use: %w", err)
+	}
+
+	used := make(map[string]bool, len(entries)*2)
+	for _, entry := range entries {
+		used[entry.ImageID] = true
+		used[entry.Image] = true
+	}
+	return used, nil
+}
+
+func (c *Client) RemoveImage(ctx context.Context, image Image) error {
+	for _, reference := range slices.Concat(image.Tags, image.Digests) {
+		err := c.delete(ctx, "/images/"+url.PathEscape(reference))
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return fmt.Errorf("remove image %s: %w", reference, err)
+		}
+	}
+	return nil
+}
+
+func presentReferences(references []string) []string {
+	present := make([]string, 0, len(references))
+	for _, reference := range references {
+		if !strings.HasPrefix(reference, missingReference) {
+			present = append(present, reference)
+		}
+	}
+	return present
 }
 
 func (c *Client) Pull(ctx context.Context, image string, auth *Auth, onProgress func(string)) error {

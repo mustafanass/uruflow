@@ -74,6 +74,16 @@ func New(socket string) (*Client, error) {
 
 func (c *Client) Socket() string { return c.socket }
 
+func (c *Client) DataRoot(ctx context.Context) (string, error) {
+	var info struct {
+		DockerRootDir string `json:"DockerRootDir"`
+	}
+	if err := c.get(ctx, "/info", &info); err != nil {
+		return "", fmt.Errorf("read docker data directory: %w", err)
+	}
+	return info.DockerRootDir, nil
+}
+
 func (c *Client) get(ctx context.Context, path string, out any) error {
 	response, err := c.do(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {

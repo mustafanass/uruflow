@@ -69,6 +69,8 @@ Start with the affected resource and its latest observation. Release outcomes, c
 
 **Build or pull fails.** Read the stage log. Check source access on the builder, base-image access, image identity, registry availability and the relevant agent's network.
 
+**A build fails on a full builder.** Compilers often hide the reason, so look for `No space left on device` and check **Agents** for the disk. Run `docker system df` on the builder. If the build cache is the largest, free it with `docker builder prune -af --filter type=regular` and [limit it](operations.md#builder-disk).
+
 **A push does not start a release.** Open **Settings → Webhooks**. **Recent pushes** shows whether the push arrived and why it was ignored or failed, and the page shows the last rejected request, such as a wrong secret or deliveries turned off. Check that the project's **Settings** tab enables that repository and branch.
 
 **The old version is running after failure.** Inspect startup output and readiness errors in the failed release. The runner attempts to restore the previous container when replacement fails.

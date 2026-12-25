@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-const Current = "3.3.1"
+const Current = "3.3.2"
 
 func AtLeast(current, minimum string) bool {
 	have, ok := parse(current)

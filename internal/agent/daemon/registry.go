@@ -66,6 +66,12 @@ func (d *Daemon) applyRegistry(ctx context.Context, config ufp.RegistryConfig) e
 	return nil
 }
 
+func (d *Daemon) registryHost() string {
+	d.registryMu.RLock()
+	defer d.registryMu.RUnlock()
+	return d.registry.Host
+}
+
 func (d *Daemon) registryAuth() *docker.Auth {
 	d.registryMu.RLock()
 	defer d.registryMu.RUnlock()

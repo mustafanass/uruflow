@@ -50,6 +50,7 @@ type Daemon struct {
 	cfg          *config.Config
 	docker       *docker.Client
 	metrics      *metrics.Collector
+	diskPercent  func(path string) (float64, error)
 	metricsMu    sync.Mutex
 	containerCPU map[string]docker.CPUCounters
 	metricsSec   atomic.Int64
@@ -110,6 +111,7 @@ func New(cfg *config.Config) (*Daemon, error) {
 		checkNow:  make(chan struct{}, 1),
 		stop:      make(chan struct{}),
 	}
+	daemon.diskPercent = daemon.metrics.DiskPercent
 	daemon.metricsSec.Store(int64(cfg.Server.MetricsSec))
 	daemon.reconnectSec.Store(int64(cfg.Server.ReconnectSec))
 	daemon.runner = runner.New(engine, daemon.registryAuth)
@@ -136,6 +138,9 @@ func (d *Daemon) Run() error {
 	}()
 	if d.cfg.HasRole(ufp.RoleRunner) {
 		go d.runChecks()
+	}
+	if d.cfg.HasRole(ufp.RoleBuilder) {
+		go d.runImageCleanup()
 	}
 
 	for {
