@@ -1,12 +1,20 @@
 import { statusTone } from '@/shared/utils/status'
 
-export function Badge({ value }: { value?: string }) {
+export function Badge({
+  value,
+  label,
+  tone,
+}: {
+  value?: string
+  label?: string
+  tone?: string
+}) {
   const state = value || 'unknown'
-  const tone = statusTone(state)
+  const text = label || state.replaceAll('_', ' ')
   return (
-    <span className={'badge ' + tone}>
-      <span className="status-dot" />
-      {state.replaceAll('_', ' ')}
+    <span className={'badge tone-' + (tone || statusTone(state))}>
+      <i aria-hidden="true" />
+      {text.charAt(0).toLowerCase() + text.slice(1)}
     </span>
   )
 }

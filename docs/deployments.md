@@ -67,6 +67,8 @@ Each runner:
 5. Creates its replacement and waits for readiness.
 6. Removes the previous containers after the runner's complete service sequence succeeds.
 
+A service removed from the configuration is not part of the sequence, so its container keeps running. The Deploy dialog says so before you start.
+
 The old container stops before its replacement starts. On replacement failure, the runner removes the new container and attempts to restore the previous one. If a later component fails, it restores earlier replacements in reverse order and reports any restoration error.
 
 Environment values, secrets, ports, readiness policies and runtime resource changes replace the affected service even when its image is reused. Unchanged containers remain running during that sequence. Each successful runner result records its applied container IDs, including kept containers; the browser uses those identities to show the live release without changing the containers' original creation labels.
@@ -104,7 +106,9 @@ The runner follows the same preparation, readiness and replacement sequence. Ret
 
 ## Stop workloads
 
-**Stop** stops the project's managed containers on its configured runners. The project must be idle and the required runners connected. Persistent volumes and registry artifacts remain available.
+**Stop** stops the project's managed containers on its configured runners. The project must be idle and the required runners connected. Persistent volumes and registry artifacts remain available. Containers stop one after another, so a large project takes longer; the server waits up to two and a half minutes for each runner.
+
+The services read **Stopped** and raise no alerts until they run again or the next deploy succeeds.
 
 ## Triggering and observation
 

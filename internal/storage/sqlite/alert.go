@@ -36,6 +36,12 @@ func (s *Store) CreateAlert(alert *models.Alert) error {
 	return err
 }
 
+func (s *Store) UpdateAlert(alert *models.Alert) error {
+	_, err := s.db.Exec(`UPDATE alerts SET message = ?, severity = ? WHERE id = ?`,
+		alert.Message, alert.Severity, alert.ID)
+	return err
+}
+
 func (s *Store) ResolveAlert(id string) error {
 	_, err := s.db.Exec(`UPDATE alerts SET resolved = 1, resolved_at = ? WHERE id = ?`,
 		time.Now(), id)

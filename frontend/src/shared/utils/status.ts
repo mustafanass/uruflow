@@ -1,3 +1,9 @@
+const pressureShare = 90
+
+export function isPressure(share: number) {
+  return share > pressureShare
+}
+
 export function statusTone(state: string) {
   if (
     [
@@ -21,8 +27,10 @@ export function statusTone(state: string) {
       'degraded',
       'critical',
       'dead',
+      'exited',
       'error',
       'offline',
+      'unavailable',
     ].includes(state)
   )
     return 'bad'

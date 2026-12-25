@@ -30,10 +30,11 @@ import (
 	"github.com/mustafanass/uruflow/pkg/logger"
 )
 
-const imageDeletionTimeout = 5 * time.Minute
+const imageDeletionTimeout = 2 * time.Minute
 
 func (p *Pipeline) Delete(projectName string, volumes, images bool, cleanup func(*models.Project) error) error {
-	return p.RegistryExclusive(func() error {
+	collect := false
+	err := p.RegistryExclusive(func() error {
 		project, err := p.store.GetProject(projectName)
 		if err != nil {
 			return fmt.Errorf("%s: %w", projectName, ErrProjectNotFound)
@@ -58,7 +59,9 @@ func (p *Pipeline) Delete(projectName string, volumes, images bool, cleanup func
 			return err
 		}
 		if images {
-			if err := p.deleteImages(project.Name); err != nil {
+			deleted, err := p.deleteImages(project.Name)
+			collect = deleted
+			if err != nil {
 				return err
 			}
 		}
@@ -71,42 +74,46 @@ func (p *Pipeline) Delete(projectName string, volumes, images bool, cleanup func
 		logger.Info("[PIPELINE] deleted %s", project.Name)
 		return nil
 	})
+	if collect {
+		p.requestCollection()
+	}
+	return err
 }
 
-func (p *Pipeline) deleteImages(project string) error {
+func (p *Pipeline) deleteImages(project string) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), imageDeletionTimeout)
 	defer cancel()
 	releases, err := p.store.ArtifactHistory()
 	if err != nil {
-		return err
+		return false, err
 	}
 	projects, err := p.store.ListProjects()
 	if err != nil {
-		return err
+		return false, err
 	}
 	containers, err := p.store.ListContainers()
 	if err != nil {
-		return err
+		return false, err
 	}
 	candidates, protected := projectImages(project, releases, projects, containers, p.registry.ManagedReference)
 	if len(candidates) == 0 {
-		return nil
+		return false, nil
 	}
 	plan, err := p.registry.PlanPrune(ctx, candidates, protected, recordedTags(releases))
 	if err != nil {
-		return err
+		return false, err
 	}
-	for _, manifest := range plan.Manifests {
+	for index, manifest := range plan.Manifests {
 		if err := p.registry.DeleteManifest(ctx, manifest); err != nil {
-			return err
+			return index > 0, err
 		}
 	}
-	logger.Info("[REGISTRY] deleted %d manifests of %s; collecting unreferenced layers", len(plan.Manifests), project)
-	if err := p.registry.GarbageCollect(ctx); err != nil {
-		return err
+	if len(plan.Manifests) == 0 {
+		return false, nil
 	}
+	logger.Info("[REGISTRY] deleted %d manifests of %s; collecting unreferenced layers in the background", len(plan.Manifests), project)
 	p.registry.RefreshCatalog()
-	return nil
+	return true, nil
 }
 
 func projectRemoval(project *models.Project, projects []models.Project, volumes bool) ufp.ProjectRemoval {

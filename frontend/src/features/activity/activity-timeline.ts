@@ -1,9 +1,13 @@
 import type { Alert, Snapshot } from '../../shared/types/observation.ts'
+import { releaseTitle } from '../releases/release-summary.ts'
 
-interface TimelineEntry {
+export const eventTypes = ['Deployment', 'Agent', 'Alert', 'System'] as const
+type EventType = (typeof eventTypes)[number]
+
+export interface TimelineEntry {
   id: string
   time: string
-  type: 'Deployment' | 'Agent' | 'Alert' | 'System'
+  type: EventType
   source: string
   message: string
   state: string
@@ -30,7 +34,7 @@ export function activityTimeline(
       return {
         id: 'event/' + entry.sequence,
         time: entry.time,
-        type: release ? 'Deployment' : agent ? 'Agent' : 'System',
+        type: eventType(!!release, agent),
         source: release?.project || entry.source || 'Control plane',
         message: entry.message,
         state: entry.level,
@@ -46,23 +50,17 @@ export function activityTimeline(
       time: release.ended_at || release.started_at,
       type: 'Deployment',
       source: release.project,
-      message:
-        release.trigger === 'rollback' ? 'Release restoration' : 'Deployment',
+      message: releaseTitle(release),
       state: release.status,
       href: '/releases/' + encodeURIComponent(release.id),
     })
   }
   for (const alert of alerts) {
-    const href = alert.project
-      ? '/projects/' + encodeURIComponent(alert.project)
-      : alert.agent_id
-        ? '/agents/' + encodeURIComponent(alert.agent_id)
-        : undefined
     const event = {
       type: 'Alert' as const,
       source: alert.project || alert.agent_name || 'Control plane',
       message: alert.message,
-      href,
+      href: alertPath(alert),
     }
     rows.push({
       ...event,
@@ -81,6 +79,25 @@ export function activityTimeline(
   }
   return rows
     .map((entry) => ({ entry, at: Date.parse(entry.time) }))
-    .sort((a, b) => b.at - a.at || a.entry.id.localeCompare(b.entry.id))
+    .sort(
+      (first, second) =>
+        second.at - first.at || first.entry.id.localeCompare(second.entry.id),
+    )
     .map((value) => value.entry)
+}
+
+function eventType(deployment: boolean, agent: boolean): EventType {
+  if (deployment) {
+    return 'Deployment'
+  }
+  return agent ? 'Agent' : 'System'
+}
+
+function alertPath(alert: Alert) {
+  if (alert.project) {
+    return '/projects/' + encodeURIComponent(alert.project)
+  }
+  return alert.agent_id
+    ? '/agents/' + encodeURIComponent(alert.agent_id)
+    : undefined
 }

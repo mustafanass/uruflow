@@ -21,28 +21,24 @@ export interface Activity {
   source: string
   message: string
 }
-export interface GraphNode {
-  id: string
-  parent: string
-  kind: string
-  name: string
-  state: string
-  summary: string
-  relation: string
-  agent_id: string
-  container_id: string
+interface EmptyPlacement {
   service: string
+  agent_id: string
+  state: string
 }
-interface GraphEdge {
-  id: string
-  source: string
-  target: string
-  kind: string
-  label?: string
+export type ConfigState = 'deployed' | 'changed' | 'undeployed' | 'unknown'
+type ChangeKind = 'added' | 'removed' | 'edited'
+export interface ConfigChange {
+  service?: string
+  setting: string
+  name?: string
+  kind: ChangeKind
+  before?: string
+  after?: string
 }
-export interface Graph {
-  nodes: GraphNode[]
-  edges: GraphEdge[]
+export interface ConfigChanges {
+  state: ConfigState
+  changes: ConfigChange[]
 }
 export interface Snapshot {
   at: string
@@ -58,15 +54,9 @@ export interface Snapshot {
   problems: string[]
   registry: string
   registry_address: string
-  graphs: Record<
-    string,
-    {
-      runtime: Graph
-      delivery: Graph
-    }
-  >
-  fleet_graph: Graph
+  empty_placements: Record<string, EmptyPlacement[]>
   project_states: Record<string, string>
+  config_states: Record<string, ConfigState>
 }
 export interface Sample {
   at: number

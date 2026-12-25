@@ -31,7 +31,12 @@
   border-radius: 7px;
 }
 
+.workspace-name > div {
+  min-width: 0;
+}
+
 .workspace-avatar {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 30px;
@@ -293,8 +298,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 26px;
-  min-height: 63px;
+  margin-bottom: 20px;
+  min-height: 42px;
 }
 
 .page-title p {
@@ -302,6 +307,28 @@
   font-size: 12px;
   margin-top: 9px;
   max-width: 75ch;
+}
+
+.page-title p a {
+  white-space: nowrap;
+}
+
+.page-identity {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.page-identity > div {
+  min-width: 0;
+}
+
+.page-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 13px;
+  overflow-wrap: anywhere;
 }
 
 .page-actions {
@@ -318,9 +345,6 @@
   font-size: 12px;
   color: var(--muted);
   margin: 0 0 9px;
-}
-.status-dot.inactive {
-  background: var(--accent-fill);
 }
 .skip-link {
   position: fixed;

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { Search } from 'lucide-react'
 
+import { containerPath } from '@/features/containers/container-path'
 import { segment } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
 
@@ -20,25 +21,25 @@ export function ResourceSearch() {
     !needle || !snapshot
       ? []
       : [
-          ...snapshot.projects.map((p) => ({
-            name: p.name,
+          ...snapshot.projects.map((project) => ({
+            name: project.name,
             kind: 'Project',
-            url: '/projects/' + segment(p.name),
+            url: '/projects/' + segment(project.name),
           })),
-          ...snapshot.agents.map((a) => ({
-            name: a.name,
+          ...snapshot.agents.map((agent) => ({
+            name: agent.name,
             kind: 'Agent',
-            url: '/agents/' + segment(a.id),
+            url: '/agents/' + segment(agent.id),
           })),
-          ...snapshot.containers.map((c) => ({
-            name: c.name,
+          ...snapshot.containers.map((container) => ({
+            name: container.name,
             kind: 'Container',
-            url: '/containers/' + segment(c.agent_id) + '/' + segment(c.id),
+            url: containerPath(container),
           })),
-          ...snapshot.releases.map((r) => ({
-            name: r.project + ' / ' + r.id,
+          ...snapshot.releases.map((release) => ({
+            name: release.project + ' / ' + release.id,
             kind: 'Release',
-            url: '/releases/' + segment(r.id),
+            url: '/releases/' + segment(release.id),
           })),
         ]
           .filter((item) =>
@@ -98,6 +99,7 @@ export function ResourceSearch() {
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
+            event.preventDefault()
             setOpen(false)
             setQuery('')
           }

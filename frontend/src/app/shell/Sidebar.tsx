@@ -9,14 +9,8 @@ import { useWorkspace } from '@/shared/hooks'
 import { Brand } from './Brand'
 
 export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
-  const { snapshot, stale, connection, canAdmin } = useWorkspace()
-  const state = stale
-    ? 'Data stale'
-    : connection === 'live'
-      ? 'Live'
-      : connection === 'reconnecting'
-        ? 'Reconnecting'
-        : 'Connecting'
+  const { snapshot, stale, connection } = useWorkspace()
+  const state = connectionText(connection, stale)
   const section = navigationSection(useLocation().pathname)
   const element = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -86,23 +80,21 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
           </div>
         </div>
         <nav aria-label="Main navigation">
-          {navigation
-            .filter((item) => canAdmin || !item.admin)
-            .map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                title={item.label}
-                aria-current={section === item.to ? 'page' : undefined}
-                className={section === item.to ? 'active' : ''}
-              >
-                <item.icon size={18} />
-                <span>{item.label}</span>
-                {item.to === '/' && !!snapshot?.alerts.length && (
-                  <em>{snapshot.alerts.length}</em>
-                )}
-              </Link>
-            ))}
+          {navigation.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              title={item.label}
+              aria-current={section === item.to ? 'page' : undefined}
+              className={section === item.to ? 'active' : ''}
+            >
+              <item.icon size={18} />
+              <span>{item.label}</span>
+              {item.to === '/' && !!snapshot?.alerts.length && (
+                <em>{snapshot.alerts.length}</em>
+              )}
+            </Link>
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <Link
@@ -110,7 +102,7 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
               'live-indicator' +
               (stale || connection !== 'live' ? ' stale' : '')
             }
-            to="/system"
+            to="/settings/server"
             title={state}
             aria-label={state + ' updates'}
             onClick={close}
@@ -123,4 +115,18 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
       </aside>
     </>
   )
+}
+
+function connectionText(connection: string, stale: boolean) {
+  if (stale) {
+    return 'Data stale'
+  }
+  switch (connection) {
+    case 'live':
+      return 'Live'
+    case 'reconnecting':
+      return 'Reconnecting'
+    default:
+      return 'Connecting'
+  }
 }

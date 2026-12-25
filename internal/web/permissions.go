@@ -37,7 +37,7 @@ func visibleSnapshot(s observe.Snapshot, u *storage.ConsoleUser) observe.Snapsho
 		return s
 	}
 	v := observe.Snapshot{At: s.At, Version: s.Version, ServerName: s.ServerName, Registry: s.Registry,
-		Graphs: map[string]observe.ProjectGraphs{}, ProjectStates: map[string]string{}}
+		EmptyPlacements: map[string][]observe.Placement{}, ProjectStates: map[string]string{}, ConfigStates: map[string]observe.ConfigState{}}
 	agents, operations := map[string]bool{}, map[string]bool{}
 	addAgent := func(id string) {
 		if id != "" {
@@ -51,8 +51,9 @@ func visibleSnapshot(s observe.Snapshot, u *storage.ConsoleUser) observe.Snapsho
 			for _, id := range p.Runners {
 				addAgent(id)
 			}
-			v.Graphs[p.Name] = s.Graphs[p.Name]
+			v.EmptyPlacements[p.Name] = s.EmptyPlacements[p.Name]
 			v.ProjectStates[p.Name] = s.ProjectStates[p.Name]
+			v.ConfigStates[p.Name] = s.ConfigStates[p.Name]
 		}
 	}
 	for _, r := range s.Releases {
@@ -88,7 +89,6 @@ func visibleSnapshot(s observe.Snapshot, u *storage.ConsoleUser) observe.Snapsho
 			v.Activity = append(v.Activity, entry)
 		}
 	}
-	v.Fleet = v.FleetGraph()
 	return v
 }
 func requireProject(w http.ResponseWriter, u *storage.ConsoleUser, name string) bool {

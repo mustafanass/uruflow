@@ -21,6 +21,7 @@ package link
 import (
 	"fmt"
 	"sync/atomic"
+	"time"
 
 	"github.com/mustafanass/uruflow/internal/ufp"
 	"github.com/mustafanass/uruflow/internal/version"
@@ -59,7 +60,7 @@ func (s *Session) HandleEvent(event *ufp.Event) error {
 		if err := event.Decode(&metrics); err != nil {
 			return err
 		}
-		s.server.applyMetrics(s.identity, metrics)
+		s.server.applyMetrics(s.identity, metrics, time.Now())
 
 	case ufp.TopicJobLog:
 		var entry ufp.JobLog

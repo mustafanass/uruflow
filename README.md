@@ -40,7 +40,7 @@ their hosts.
 - **Check readiness.** Retain previous service containers until the runner's full release sequence succeeds.
 - **Deploy on push.** Enable a repository and branch per project; each push releases its exact commit.
 - **Restore without rebuilding.** Create a new release from a successful release's recorded images and specification.
-- **See where things run.** Live fleet and project graphs connect configuration with agent and container observations.
+- **See where things run.** The first page maps every machine, project and container, shows what is broken, and marks saved changes that are not deployed yet.
 - **Inspect the result.** Follow release progress, runner outcomes, resource use and reconnecting log streams.
 - **Control access.** Administrator, operator and viewer roles, project grants, audit records and encrypted secrets. Agents connect over TLS 1.3 UFP with HMAC authentication.
 

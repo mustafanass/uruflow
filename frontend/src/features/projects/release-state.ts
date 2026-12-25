@@ -5,7 +5,9 @@ export function currentRelease(snapshot: Snapshot | null, release: Release) {
   const running = snapshot.containers.filter(
     (container) =>
       container.project === release.project &&
-      ['running', 'restarting', 'exited', 'dead'].includes(container.state),
+      ['running', 'restarting', 'stopped', 'exited', 'dead'].includes(
+        container.state,
+      ),
   )
   if (!running.length) return false
   const matches = (candidate: Release) => {

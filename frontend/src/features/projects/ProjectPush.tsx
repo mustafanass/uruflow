@@ -1,18 +1,18 @@
 import { Link } from 'react-router-dom'
 
-import { Power } from 'lucide-react'
+import { GitBranch, Webhook } from 'lucide-react'
 
 import { api, segment } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
 import type { PushSettings, PushSource } from '@/shared/types'
 import {
-  Badge,
-  Code,
   DataTable,
   ErrorState,
-  Facts,
+  Notice,
   Panel,
+  ResourceTitle,
   Spinner,
+  Switch,
 } from '@/shared/ui'
 
 export function ProjectPush({ name }: { name: string }) {
@@ -42,70 +42,73 @@ export function ProjectPush({ name }: { name: string }) {
         ),
     })
   }
-  return error ? (
-    <ErrorState message={error} retry={reload} />
-  ) : loading || !data ? (
-    <Spinner />
-  ) : (
-    <Panel
-      title="Deploy on push"
-      detail="A push to an enabled branch builds and releases that exact commit."
-    >
-      <Facts
-        items={[
-          [
-            'Push deliveries',
-            <Badge value={data.receiving ? 'enabled' : 'disabled'} />,
-          ],
-          [
-            'Webhook',
-            canAdmin ? (
-              <Link to="/settings/webhooks">Manage in Settings → Webhooks</Link>
-            ) : (
-              'Managed by administrators in Settings → Webhooks'
-            ),
-          ],
-        ]}
-      />
-      <DataTable
-        scope="project-push"
-        rows={data.sources}
-        rowKey={(s) => s.repository + '@' + s.branch}
-        empty="No services build from source"
-        columns={[
-          {
-            key: 'repository',
-            title: 'Repository',
-            render: (s) => <Code value={s.repository} />,
-          },
-          {
-            key: 'branch',
-            title: 'Branch',
-            render: (s) => s.branch,
-          },
-          {
-            key: 'services',
-            title: 'Services',
-            render: (s) =>
-              s.services.map((service) => service || name).join(', '),
-          },
-          {
-            key: 'enabled',
-            title: 'Deploy on push',
-            render: (s) => <Badge value={s.enabled ? 'enabled' : 'disabled'} />,
-          },
-          {
-            key: 'actions',
-            title: '',
-            render: (s) => (
-              <button className="button small" onClick={() => toggle(s)}>
-                <Power size={14} />
-                {s.enabled ? 'Disable' : 'Enable'}
-              </button>
-            ),
-          },
-        ]}
-      />
-    </Panel>
+  if (error) {
+    return <ErrorState message={error} retry={reload} />
+  }
+  if (loading || !data) {
+    return <Spinner />
+  }
+  return (
+    <>
+      {!data.receiving && (
+        <Notice
+          title="This server does not receive pushes"
+          tone={
+            data.sources.some((source) => source.enabled) ? 'warn' : 'neutral'
+          }
+          action={
+            canAdmin && (
+              <Link className="button small" to="/settings/webhooks">
+                Open webhooks
+              </Link>
+            )
+          }
+        >
+          {!canAdmin && <p>An administrator can turn it on in Settings.</p>}
+        </Notice>
+      )}
+      <Panel
+        title="Deploy on push"
+        icon={Webhook}
+        detail="A push to an enabled branch builds and releases that exact commit."
+      >
+        <DataTable
+          scope="project-push"
+          rows={data.sources}
+          rowKey={(source) => source.repository + '@' + source.branch}
+          empty="No services build from source"
+          columns={[
+            {
+              key: 'repository',
+              title: 'Repository',
+              render: (source) => (
+                <ResourceTitle
+                  icon={GitBranch}
+                  name={source.repository}
+                  detail={source.branch}
+                />
+              ),
+            },
+            {
+              key: 'services',
+              title: 'Services',
+              render: (source) =>
+                source.services.map((service) => service || name).join(', '),
+            },
+            {
+              key: 'enabled',
+              title: 'Deploy on push',
+              render: (source) => (
+                <Switch
+                  label={`Deploy pushes to ${source.branch} of ${source.repository}`}
+                  checked={source.enabled}
+                  onChange={() => toggle(source)}
+                />
+              ),
+            },
+          ]}
+        />
+      </Panel>
+    </>
   )
 }

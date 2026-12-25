@@ -18,13 +18,13 @@ export function MetricChart({
   color?: string
 }) {
   const [hover, setHover] = useState<number | null>(null)
-  const values = samples.filter((s) => s[field] !== null)
+  const values = samples.filter((sample) => sample[field] !== null)
   const width = 680,
     height = 170,
     pad = 12
   const max = Math.max(
     field === 'cpu' ? 100 : 1,
-    ...values.map((s) => s[field] || 0),
+    ...values.map((sample) => sample[field] || 0),
   )
   const minTime = samples[0]?.at || 0,
     maxTime = samples[samples.length - 1]?.at || 0
@@ -59,9 +59,7 @@ export function MetricChart({
       title={title}
       actions={
         <span className="chart-current">
-          {selected && selected[field] !== null
-            ? format(selected[field]!)
-            : 'Awaiting samples'}
+          {selected && selected[field] !== null ? format(selected[field]!) : ''}
         </span>
       }
     >
@@ -81,7 +79,9 @@ export function MetricChart({
           )
         }}
       >
-        <span className="chart-ceiling">{format(max)}</span>
+        {values.length > 0 && (
+          <span className="chart-ceiling">{format(max)}</span>
+        )}
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
@@ -103,7 +103,7 @@ export function MetricChart({
           />
         </svg>
         {values.length === 0 && (
-          <span className="chart-empty">Waiting for a valid metric sample</span>
+          <span className="chart-empty">No data yet</span>
         )}
       </div>
       <div className="chart-axis">
@@ -113,7 +113,7 @@ export function MetricChart({
         <span>
           {hover !== null && selected
             ? new Date(selected.at).toLocaleTimeString()
-            : 'Session history · up to 120 samples'}
+            : ''}
         </span>
         <span>{maxTime ? new Date(maxTime).toLocaleTimeString() : 'Now'}</span>
       </div>

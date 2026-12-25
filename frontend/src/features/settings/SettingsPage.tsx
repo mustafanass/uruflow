@@ -1,95 +1,82 @@
-import { useEffect } from 'react'
-import { Navigate, NavLink, useParams } from 'react-router-dom'
-
-import { Gauge, History, Package, Webhook } from 'lucide-react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 
 import { useWorkspace } from '@/shared/hooks'
-import { EmptyState, PageHeader } from '@/shared/ui'
+import { EmptyState, PageHeader, Tabs, TabPanel } from '@/shared/ui'
 
+import { AccessManagement } from './access/AccessManagement'
 import { AgentReporting } from './AgentReporting'
-import { RegistrySettings } from './RegistrySettings'
+import { AuditLog } from './AuditLog'
+import { RegistryPage } from './RegistryPage'
+import { ServerOverview } from './ServerOverview'
+import {
+  type SettingsPath,
+  settingsSections,
+  visibleSections,
+} from './settings-sections'
 import { WebhookDeliveries } from './WebhookDeliveries'
 import { WebhookSettings } from './WebhookSettings'
 
-const groups = [
-  {
-    label: 'Deployments',
-    sections: [
-      {
-        path: 'webhooks',
-        label: 'Webhooks',
-        icon: Webhook,
-        content: WebhookSettings,
-      },
-      {
-        path: 'deliveries',
-        label: 'Deliveries',
-        icon: History,
-        content: WebhookDeliveries,
-      },
-    ],
-  },
-  {
-    label: 'Infrastructure',
-    sections: [
-      {
-        path: 'registry',
-        label: 'Registry',
-        icon: Package,
-        content: RegistrySettings,
-      },
-      {
-        path: 'agents',
-        label: 'Agent reporting',
-        icon: Gauge,
-        content: AgentReporting,
-      },
-    ],
-  },
-]
-const sections = groups.flatMap((group) => group.sections)
-
 export default function SettingsPage() {
-  const { canAdmin } = useWorkspace()
+  const { canAdmin, fleetAccess } = useWorkspace()
   const { section } = useParams()
-  const current = sections.find((item) => item.path === section)
-  useEffect(() => {
-    document
-      .querySelector('.settings-nav a.active')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [section])
-  if (!canAdmin)
-    return (
-      <>
-        <PageHeader title="Settings" />
-        <EmptyState
-          title="Administrator access required"
-          detail="Webhooks, registry and agent settings are managed by administrators."
-        />
-      </>
-    )
-  if (!current) return <Navigate replace to={'/settings/' + sections[0].path} />
+  const navigate = useNavigate()
+  const current = settingsSections.find((item) => item.path === section)
+  if (!current) {
+    return <Navigate replace to="/settings/server" />
+  }
+  const visible = visibleSections(canAdmin, fleetAccess)
+
+  function open(label: string) {
+    const next = visible.find((item) => item.label === label)
+    if (next) {
+      navigate('/settings/' + next.path)
+    }
+  }
+
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Settings sections">
-          {groups.map((group) => (
-            <div className="settings-group" key={group.label}>
-              <h2>{group.label}</h2>
-              {group.sections.map((item) => (
-                <NavLink key={item.path} to={'/settings/' + item.path}>
-                  <item.icon size={16} aria-hidden="true" />
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="settings-content">
-          <current.content />
-        </div>
-      </div>
+      <Tabs
+        items={visible.map((item) => item.label)}
+        value={current.label}
+        onChange={open}
+      />
+      <TabPanel value={current.label}>
+        {visible.includes(current) ? (
+          <SectionContent path={current.path} />
+        ) : (
+          <EmptyState
+            title={
+              current.access === 'admin'
+                ? 'Administrator access required'
+                : 'Access to all projects required'
+            }
+            detail="Ask an administrator of this workspace."
+          />
+        )}
+      </TabPanel>
     </>
   )
+}
+
+function SectionContent({ path }: { path: SettingsPath }) {
+  switch (path) {
+    case 'server':
+      return <ServerOverview />
+    case 'registry':
+      return <RegistryPage />
+    case 'webhooks':
+      return (
+        <>
+          <WebhookSettings />
+          <WebhookDeliveries />
+        </>
+      )
+    case 'agents':
+      return <AgentReporting />
+    case 'access':
+      return <AccessManagement />
+    case 'audit':
+      return <AuditLog />
+  }
 }

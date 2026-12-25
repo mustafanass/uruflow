@@ -1,123 +1,121 @@
-import { withTab } from '@/shared/utils/url'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useEffect } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
-import { ArrowUpRight, RotateCcw } from 'lucide-react'
+import { ArrowUpRight, GitBranch, RotateCcw } from 'lucide-react'
 
-import { api, segment } from '@/shared/api'
+import { currentRelease } from '@/features/projects/release-state'
+import { segment } from '@/shared/api'
 import { useLoad, useWorkspace } from '@/shared/hooks'
-import { type Release } from '@/shared/types'
+import type { Release } from '@/shared/types'
 import {
   Badge,
   EmptyState,
   ErrorState,
   LogViewer,
   PageHeader,
+  ResourceIcon,
   Spinner,
   Tabs,
   TabPanel,
 } from '@/shared/ui'
-import { short, time } from '@/shared/utils'
+import { ElapsedTime, RelativeTime } from '@/shared/ui/RelativeTime'
+import { withTab } from '@/shared/utils/url'
 
-import { ReleaseArtifacts } from './ReleaseArtifacts'
-import { ReleaseOverview } from './ReleaseOverview'
-import { currentRelease } from '@/features/projects/release-state'
+import { isFinished, releaseTitle } from './release-summary'
 import { ReleaseChanges } from './ReleaseChanges'
+import { ReleaseNotices } from './ReleaseNotices'
+import { ReleaseOverview } from './ReleaseOverview'
+import { ReleasePath } from './ReleasePath'
+import { RestoreRelease } from './RestoreRelease'
+
+const tabs = ['Overview', 'Logs', 'Changes']
+const renamedTabs = new Map([
+  ['Configuration', 'Changes'],
+  ['Runner targets', 'Overview'],
+  ['Artifacts', 'Overview'],
+])
 
 export default function ReleaseDetailPage() {
   const { id = '' } = useParams()
-  const { snapshot, canOperate, confirm } = useWorkspace()
+  const { snapshot, canOperate } = useWorkspace()
   const { data, error, loading, reload } = useLoad<Release>(
     '/api/releases/' + segment(id),
   )
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
-  const tabs = ['Overview', 'Logs', 'Changes']
-  const live = snapshot?.releases.find((r) => r.id === id)
-  const r = data?.id === id ? { ...data, ...live, spec: data.spec } : undefined
-  const active = !!r && !['succeeded', 'failed', 'skipped'].includes(r.status)
-  const requested =
-    params.get('tab') === 'Configuration'
-      ? 'Changes'
-      : ['Runner targets', 'Artifacts'].includes(params.get('tab') || '')
-        ? 'Overview'
-        : params.get('tab') || ''
-  const tab = tabs.includes(requested)
-    ? requested
-    : active
-      ? 'Logs'
-      : 'Overview'
+  const live = snapshot?.releases.find((candidate) => candidate.id === id)
+  const release =
+    data?.id === id ? { ...data, ...live, spec: data.spec } : undefined
+  const active = !!release && !isFinished(release)
+  const requested = params.get('tab') || ''
+  const known = renamedTabs.get(requested) || requested
+  const fallback = active ? 'Logs' : 'Overview'
+  const tab = tabs.includes(known) ? known : fallback
   useEffect(() => {
-    if (!params.has('tab') && active)
+    if (!params.has('tab') && active) {
       setParams({ tab: 'Logs' }, { replace: true })
+    }
   }, [active, params, setParams])
-  if (!r) {
-    return error ? (
-      <ErrorState message={error} retry={reload} />
-    ) : loading ? (
-      <Spinner />
-    ) : (
-      <EmptyState title="Release not found" />
-    )
+  if (!release) {
+    if (error) {
+      return <ErrorState message={error} retry={reload} />
+    }
+    return loading ? <Spinner /> : <EmptyState title="Release not found" />
   }
+  const succeeded = release.status === 'succeeded'
+  const running = succeeded && currentRelease(snapshot, release)
+  const restorable =
+    canOperate && succeeded && !release.artifacts_expired && !running
+  const agents = snapshot?.agents || []
+  const projectPath = '/projects/' + segment(release.project)
   return (
     <>
       <PageHeader
-        title={'Release ' + short(r.id, 16)}
-        eyebrow={
+        title={releaseTitle(release)}
+        icon={
+          <ResourceIcon
+            icon={release.trigger === 'rollback' ? RotateCcw : GitBranch}
+            large
+          />
+        }
+        status={
           <>
-            <Link to={'/projects/' + segment(r.project)}>{r.project}</Link>
-            <span>/</span>
-            <Link to={'/projects/' + segment(r.project) + '?tab=Releases'}>
-              Releases
-            </Link>
+            <Badge value={release.status} />
+            {running && <span className="tag">running now</span>}
           </>
         }
-        description={`${r.trigger === 'rollback' ? 'Artifact restoration' : r.trigger === 'webhook' ? 'Webhook triggered' : 'Manually triggered'} · Started ${time(r.started_at)}`}
+        eyebrow={
+          <>
+            <Link to={projectPath}>{release.project}</Link>
+            <span>/</span>
+            <Link to={projectPath + '?tab=Releases'}>Releases</Link>
+          </>
+        }
+        description={
+          <>
+            Started <RelativeTime value={release.started_at} />
+            {isFinished(release) && (
+              <>
+                , took{' '}
+                <ElapsedTime
+                  start={release.started_at}
+                  elapsed={release.duration}
+                />
+              </>
+            )}
+          </>
+        }
         actions={
           <>
-            <Badge value={r.status} />
-            {canOperate &&
-              r.status === 'succeeded' &&
-              !r.artifacts_expired &&
-              !currentRelease(snapshot, r) && (
-                <button
-                  className="button"
-                  onClick={() =>
-                    confirm({
-                      title: 'Restore release ' + short(r.id),
-                      description: `Restore ${r.project} using this release’s saved configuration and exact artifacts. No build is performed.`,
-                      label: 'Restore release',
-                      success: 'Release restoration started',
-                      run: async () => {
-                        const restored = await api<Release>(
-                          '/api/projects/' + segment(r.project) + '/rollback',
-                          { method: 'POST', body: { release_id: r.id } },
-                        )
-                        navigate(
-                          '/releases/' + segment(restored.id) + '?tab=Logs',
-                        )
-                      },
-                    })
-                  }
-                >
-                  <RotateCcw size={15} />
-                  Restore release
-                </button>
-              )}
-            <Link className="button" to={'/projects/' + segment(r.project)}>
+            {restorable && <RestoreRelease release={release} />}
+            <Link className="button" to={projectPath}>
               Open project
-              <ArrowUpRight size={15} />
+              <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </>
         }
       />
-      {r.artifacts_expired && (
-        <p className="subtle-note">
-          Artifacts expired under registry retention. Release history and logs
-          remain available.
-        </p>
-      )}
+      <ReleasePath release={release} agents={agents} />
+      <ReleaseNotices release={release} />
       <Tabs
         items={tabs}
         value={tab}
@@ -125,15 +123,14 @@ export default function ReleaseDetailPage() {
       />
       <TabPanel value={tab}>
         {tab === 'Overview' && (
-          <>
-            <ReleaseOverview r={r} />
-            <ReleaseArtifacts r={r} />
-          </>
+          <ReleaseOverview release={release} agents={agents} />
         )}
         {tab === 'Logs' && (
-          <LogViewer url={'/api/releases/' + segment(r.id) + '/logs'} />
+          <LogViewer url={'/api/releases/' + segment(release.id) + '/logs'} />
         )}
-        {tab === 'Changes' && <ReleaseChanges key={r.id} release={r} />}
+        {tab === 'Changes' && (
+          <ReleaseChanges key={release.id} release={release} />
+        )}
       </TabPanel>
     </>
   )

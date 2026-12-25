@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, KeyRound, LogOut, Moon, Sun, Monitor } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut } from 'lucide-react'
 import { useWorkspace } from '@/shared/hooks'
 import { setTheme, useTheme } from '@/shared/hooks/useTheme'
+import { themeIcons } from '@/shared/ui/theme-icons'
 import { ChangePassword } from './ChangePassword'
 
 export function AccountMenu({ signOut }: { signOut: () => void }) {
   const { session } = useWorkspace()
-  const { theme } = useTheme()
+  const { theme, next: nextTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -15,9 +16,7 @@ export function AccountMenu({ signOut }: { signOut: () => void }) {
   const id = useId()
   const openAtEnd = useRef(false)
   const account = session.user!
-  const nextTheme =
-    theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
-  const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor
+  const Icon = themeIcons[theme]
   useEffect(() => {
     if (!open) return
     const items =
@@ -88,17 +87,8 @@ export function AccountMenu({ signOut }: { signOut: () => void }) {
             const index = items.indexOf(
               document.activeElement as HTMLButtonElement,
             )
-            const next =
-              event.key === 'ArrowDown'
-                ? (index + 1) % items.length
-                : event.key === 'ArrowUp'
-                  ? (index - 1 + items.length) % items.length
-                  : event.key === 'Home'
-                    ? 0
-                    : event.key === 'End'
-                      ? items.length - 1
-                      : -1
-            if (next >= 0) {
+            const next = nextItem(event.key, index, items.length)
+            if (next !== undefined) {
               event.preventDefault()
               items[next].focus()
             }
@@ -144,4 +134,17 @@ export function AccountMenu({ signOut }: { signOut: () => void }) {
       {password && <ChangePassword onClose={() => setPassword(false)} />}
     </div>
   )
+}
+
+function nextItem(key: string, index: number, total: number) {
+  switch (key) {
+    case 'ArrowDown':
+      return (index + 1) % total
+    case 'ArrowUp':
+      return (index - 1 + total) % total
+    case 'Home':
+      return 0
+    case 'End':
+      return total - 1
+  }
 }

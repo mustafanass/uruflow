@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { api, segment } from '@/shared/api'
-import { useWorkspace } from '@/shared/hooks'
-import type { Project, Release } from '@/shared/types'
-import { LoadingIndicator, Modal } from '@/shared/ui'
-import { errorText, services } from '@/shared/utils'
+import { useLoad, useWorkspace } from '@/shared/hooks'
+import type { ConfigChanges as Changes, Project, Release } from '@/shared/types'
+import { LoadingIndicator, Modal, Spinner } from '@/shared/ui'
+import { errorText } from '@/shared/utils'
+
+import { buildsImages, deployNote } from './config-changes'
+import { ConfigChanges } from './ConfigChanges'
 
 export function DeployProject({
   project,
@@ -19,17 +22,27 @@ export function DeployProject({
   const [error, setError] = useState('')
   const { notify } = useWorkspace()
   const navigate = useNavigate()
-  const builds =
-    project.workflow !== 'deploy_only' &&
-    services(project).some((service) => !service.image)
+  const comparison = useLoad<Changes>(
+    '/api/projects/' + segment(project.name) + '/changes',
+  )
+  const note = comparison.loading
+    ? ''
+    : deployNote(project, comparison.data?.state)
   return (
     <Modal title={'Deploy ' + project.name} onClose={onClose} locked={busy}>
-      <p className="modal-description">
-        {builds
-          ? 'Build changed services and apply the saved configuration. Unchanged images are reused.'
-          : 'Apply the saved images and configuration.'}
-      </p>
-      {builds && (
+      {comparison.loading && (
+        <Spinner label="Comparing with the last deploy…" />
+      )}
+      {comparison.error && (
+        <div className="inline-error" role="alert">
+          The changes could not be listed. {comparison.error}
+        </div>
+      )}
+      {comparison.data && (
+        <ConfigChanges project={project} comparison={comparison.data} />
+      )}
+      {note && <p className="modal-description">{note}</p>}
+      {buildsImages(project) && (
         <label className="checkbox-label">
           <input
             type="checkbox"
@@ -51,7 +64,7 @@ export function DeployProject({
         </button>
         <button
           className="button primary"
-          disabled={busy}
+          disabled={busy || comparison.loading}
           aria-busy={busy}
           onClick={async () => {
             setBusy(true)

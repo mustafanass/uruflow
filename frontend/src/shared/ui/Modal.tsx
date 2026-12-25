@@ -64,8 +64,8 @@ export function Modal({
   return createPortal(
     <div
       className="modal-backdrop"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !locked) {
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !locked) {
           onClose()
         }
       }}

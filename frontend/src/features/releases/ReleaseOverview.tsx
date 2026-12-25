@@ -1,110 +1,58 @@
-import { ElapsedTime } from '@/shared/ui/RelativeTime'
+import { Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { Check } from 'lucide-react'
-
 import { segment } from '@/shared/api'
-import { type Release } from '@/shared/types'
-import { Badge, Code, Facts, Panel } from '@/shared/ui'
-import { count, time } from '@/shared/utils'
-import { ReleaseTargets } from './ReleaseTargets'
+import type { Agent, Release } from '@/shared/types'
+import { Code, Facts, Panel } from '@/shared/ui'
+import { time } from '@/shared/utils'
 
-export function ReleaseOverview({ r }: { r: Release }) {
-  const buildOnly =
-    r.spec?.workflow === 'build_only' ||
-    (!r.spec?.runners?.length && !r.runner_count && !r.targets?.length)
-  const buildSkipped =
-    r.trigger === 'rollback' || r.spec?.workflow === 'deploy_only'
-  const hasArtifact = !!r.image || !!Object.keys(r.images || {}).length
-  const completed = ['succeeded', 'failed', 'skipped'].includes(r.status)
-  const stages = [
-    {
-      title: 'Build artifacts',
-      state: buildSkipped
-        ? 'skipped'
-        : r.status === 'building'
-          ? 'building'
-          : hasArtifact
-            ? 'succeeded'
-            : r.status === 'failed'
-              ? 'failed'
-              : 'pending',
-      detail: buildSkipped
-        ? 'Uses existing immutable images'
-        : r.builder_name || 'Configured builder',
-    },
-    {
-      title: 'Release to runners',
-      state: buildOnly
-        ? 'skipped'
-        : r.status === 'succeeded'
-          ? 'succeeded'
-          : r.status === 'releasing'
-            ? 'releasing'
-            : r.status === 'failed' && hasArtifact
-              ? 'failed'
-              : 'pending',
-      detail: buildOnly
-        ? 'Build-only workflow'
-        : count(r.targets?.length || r.runner_count || 0, 'target machine'),
-    },
-    {
-      title: 'Result',
-      state: completed ? r.status : 'pending',
-      detail: completed ? time(r.ended_at) : 'Waiting for all required work',
-    },
-  ]
+import { isFinished, shortCommit, triggerText } from './release-summary'
+import { ReleaseArtifacts } from './ReleaseArtifacts'
+import { ReleaseMachines } from './ReleaseMachines'
+
+export function ReleaseOverview({
+  release,
+  agents,
+}: {
+  release: Release
+  agents: Agent[]
+}) {
   return (
-    <>
-      <div className="release-timeline">
-        {stages.map((stage, index) => (
-          <div className={'release-stage ' + stage.state} key={stage.title}>
-            <span className="stage-number">
-              {stage.state === 'succeeded' ? <Check size={18} /> : index + 1}
-            </span>
-            <div>
-              <h3>{stage.title}</h3>
-              <Badge value={stage.state} />
-              <p>{stage.detail}</p>
-            </div>
-          </div>
-        ))}
+    <div className="release-body">
+      <div>
+        <ReleaseMachines release={release} agents={agents} />
+        <ReleaseArtifacts release={release} />
       </div>
-      {r.message && (
-        <div
-          className={r.status === 'failed' ? 'inline-error' : 'inline-warning'}
-        >
-          {r.message}
-        </div>
-      )}
-      <div className="two-columns">
-        <Panel title="Release record">
-          <Facts
-            items={[
-              ['Release ID', <Code value={r.id} copy />],
-              [
-                'Project',
-                <Link to={'/projects/' + segment(r.project)}>{r.project}</Link>,
-              ],
-              ['State', <Badge value={r.status} />],
-              ['Trigger', r.trigger],
-              ['Builder', r.builder_name],
-              ['Source commit', <Code value={r.commit} copy />],
-              ['Workflow', r.spec?.workflow || r.workflow || 'Automatic'],
-              ['Started', time(r.started_at)],
-              ['Finished', time(r.ended_at)],
-              [
-                'Duration',
-                <ElapsedTime
-                  start={r.started_at}
-                  elapsed={r.ended_at ? r.duration : undefined}
-                />,
-              ],
-            ]}
-          />
-        </Panel>
-        <ReleaseTargets r={r} />
-      </div>
-    </>
+      <Panel title="Details" icon={Info}>
+        <Facts
+          items={[
+            [
+              'Project',
+              <Link to={'/projects/' + segment(release.project)}>
+                {release.project}
+              </Link>,
+            ],
+            ['Trigger', triggerText(release)],
+            ['Branch', release.branch],
+            [
+              'Commit',
+              release.commit && (
+                <Code
+                  value={release.commit}
+                  text={shortCommit(release.commit)}
+                  copy
+                />
+              ),
+            ],
+            ['Started', time(release.started_at)],
+            [
+              'Finished',
+              isFinished(release) ? time(release.ended_at) : 'Still running',
+            ],
+            ['Release ID', <Code value={release.id} copy />],
+          ]}
+        />
+      </Panel>
+    </div>
   )
 }

@@ -12,12 +12,6 @@
   .page-title h1 {
     font-size: 22px;
   }
-  .metric-strip > div > span {
-    font-size: 12px;
-  }
-  .metric-strip strong {
-    font-size: 21px;
-  }
   .form-grid {
     grid-template-columns: 1fr;
     gap: 0;

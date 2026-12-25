@@ -28,6 +28,11 @@ import (
 	"github.com/mustafanass/uruflow/pkg/logger"
 )
 
+const (
+	maintenanceTimeout = 5 * time.Minute
+	maintenanceRetry   = 5 * time.Minute
+)
+
 func (p *Pipeline) StartRegistryMaintenance(ctx context.Context, retain func() int) {
 	p.maintenanceDone = make(chan struct{})
 	go func() {
@@ -38,6 +43,9 @@ func (p *Pipeline) StartRegistryMaintenance(ctx context.Context, retain func() i
 			select {
 			case <-ctx.Done():
 				return
+			case <-p.collect:
+				p.collectRegistry(ctx)
+				continue
 			case <-timer.C:
 			}
 			window := retain()
@@ -45,7 +53,7 @@ func (p *Pipeline) StartRegistryMaintenance(ctx context.Context, retain func() i
 				timer.Reset(15 * time.Minute)
 				continue
 			}
-			pass, cancel := context.WithTimeout(ctx, 5*time.Minute)
+			pass, cancel := context.WithTimeout(ctx, maintenanceTimeout)
 			ran, err := p.maintainRegistry(pass, window)
 			cancel()
 			delay := 24 * time.Hour
@@ -53,11 +61,40 @@ func (p *Pipeline) StartRegistryMaintenance(ctx context.Context, retain func() i
 				logger.Warn("[REGISTRY] maintenance: %v", err)
 				delay = 15 * time.Minute
 			} else if !ran {
-				delay = 5 * time.Minute
+				delay = maintenanceRetry
 			}
 			timer.Reset(delay)
 		}
 	}()
+}
+func (p *Pipeline) requestCollection() {
+	select {
+	case p.collect <- struct{}{}:
+	default:
+	}
+}
+func (p *Pipeline) collectRegistry(ctx context.Context) {
+	pass, cancel := context.WithTimeout(ctx, maintenanceTimeout)
+	defer cancel()
+	ran, err := p.registryMaintenance(func() error {
+		return p.collectLayers(pass)
+	})
+	if err != nil {
+		logger.Warn("[REGISTRY] collection: %v", err)
+		return
+	}
+	if !ran {
+		time.AfterFunc(maintenanceRetry, p.requestCollection)
+		return
+	}
+	logger.Info("[REGISTRY] collected unreferenced layers")
+}
+func (p *Pipeline) collectLayers(ctx context.Context) error {
+	if err := p.registry.GarbageCollect(ctx); err != nil {
+		return err
+	}
+	p.registry.RefreshCatalog()
+	return nil
 }
 func (p *Pipeline) WaitRegistryMaintenance(ctx context.Context) error {
 	if p.maintenanceDone == nil {
@@ -134,11 +171,7 @@ func (p *Pipeline) maintainRegistry(ctx context.Context, retain int) (bool, erro
 			}
 		}
 		logger.Info("[REGISTRY] maintenance: removed %d old manifests; collecting unreferenced layers", len(plan.Manifests))
-		if err = p.registry.GarbageCollect(ctx); err != nil {
-			return err
-		}
-		p.registry.RefreshCatalog()
-		return nil
+		return p.collectLayers(ctx)
 	})
 }
 func releaseImages(release models.Release) map[string]string {

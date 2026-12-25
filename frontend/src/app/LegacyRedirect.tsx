@@ -1,14 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 
-export function LegacyRedirect({
-  to,
-  tab,
-  anchor,
-}: {
-  to: string
-  tab?: string
-  anchor?: string
-}) {
+export function LegacyRedirect({ to, tab }: { to: string; tab?: string }) {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   if (tab) params.set('tab', tab)
@@ -18,7 +10,7 @@ export function LegacyRedirect({
       to={{
         pathname: to,
         search: params.toString(),
-        hash: anchor || location.hash,
+        hash: location.hash,
       }}
     />
   )

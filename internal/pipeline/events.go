@@ -252,6 +252,9 @@ func (p *Pipeline) settle(releaseID string) {
 		return
 	}
 
+	if err := p.store.DeleteStoppedServices(release.Project); err != nil {
+		logger.Error("[PIPELINE] clear the stop of %s: %v", release.Project, err)
+	}
 	p.completeRelease(release, models.StatusSucceeded, "")
 	logger.Info("[PIPELINE] release %s: %s live on %d runner(s)", release.ID, release.Image, succeeded)
 }

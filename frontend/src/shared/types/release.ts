@@ -1,10 +1,13 @@
 import { Project } from '@/shared/types'
 
-interface ReleaseTarget {
+type ReleaseStatus =
+  'pending' | 'building' | 'releasing' | 'succeeded' | 'failed' | 'skipped'
+export type ReleaseTrigger = 'manual' | 'webhook' | 'rollback'
+export interface ReleaseTarget {
   containers?: Record<string, string>
   agent_id: string
   agent_name: string
-  status: string
+  status: ReleaseStatus
   message?: string
   ended_at?: string
 }
@@ -12,10 +15,11 @@ export interface Release {
   artifacts_expired?: boolean
   id: string
   project: string
-  status: string
-  trigger: string
+  status: ReleaseStatus
+  trigger: ReleaseTrigger
   builder: string
   builder_name: string
+  branch?: string
   commit: string
   commits?: Record<string, string>
   image: string

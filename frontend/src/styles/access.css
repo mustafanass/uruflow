@@ -1,3 +1,10 @@
+.user-projects {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .project-assignments {
   border: 1px solid var(--border);
   padding: 16px;

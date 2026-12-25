@@ -5,18 +5,30 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
+  icon,
+  status,
 }: {
   title: string
   description?: ReactNode
   actions?: ReactNode
   eyebrow?: ReactNode
+  icon?: ReactNode
+  status?: ReactNode
 }) {
   return (
     <div className="page-title">
       <div>
         {eyebrow && <div className="breadcrumbs">{eyebrow}</div>}
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
+        <div className="page-identity">
+          {icon}
+          <div>
+            <div className="page-name">
+              <h1>{title}</h1>
+              {status}
+            </div>
+            {description && <p>{description}</p>}
+          </div>
+        </div>
       </div>
       <div className="page-actions">{actions}</div>
     </div>

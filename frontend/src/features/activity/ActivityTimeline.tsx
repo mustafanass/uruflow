@@ -1,10 +1,13 @@
-import { useSearchParams } from 'react-router-dom'
 import { useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+
 import { useWorkspace } from '@/shared/hooks'
-import { Badge, DataTable } from '@/shared/ui'
-import { RelativeTime } from '@/shared/ui/RelativeTime'
 import type { Alert } from '@/shared/types'
-import { activityTimeline } from './activity-timeline'
+
+import { activityTimeline, eventTypes } from './activity-timeline'
+import { EventTable } from './EventTable'
+
+const scope = 'activity-timeline'
 
 export function ActivityTimeline({ alerts }: { alerts: Alert[] }) {
   const { snapshot } = useWorkspace()
@@ -14,99 +17,58 @@ export function ActivityTimeline({ alerts }: { alerts: Alert[] }) {
     () => (snapshot ? activityTimeline(snapshot, alerts) : []),
     [snapshot?.activity, snapshot?.releases, agentNames, alerts],
   )
-  if (!snapshot) return null
   const type = params.get('type') || ''
   const source = params.get('source') || ''
-  const update = (key: string, value: string) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        if (value) next.set(key, value)
-        else next.delete(key)
-        next.delete('activity-timeline.page')
-        return next
-      },
-      { replace: true },
-    )
+  const sources = new Set(entries.map((entry) => entry.source))
+  if (source) {
+    sources.add(source)
+  }
+
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) {
+      next.set(key, value)
+    } else {
+      next.delete(key)
+    }
+    next.delete(scope + '.page')
+    setParams(next, { replace: true })
+  }
+
   return (
-    <>
-      <div className="context-filters">
-        <label>
-          Event type
+    <EventTable
+      scope={scope}
+      entries={entries.filter(
+        (entry) =>
+          (!type || entry.type === type) &&
+          (!source || entry.source === source),
+      )}
+      actions={
+        <>
           <select
-            aria-label="Activity event type"
+            aria-label="Kind of event"
             name="type"
             value={type}
             onChange={(event) => update('type', event.target.value)}
           >
             <option value="">All events</option>
-            {['Deployment', 'Agent', 'Alert', 'System'].map((value) => (
-              <option key={value}>{value}</option>
+            {eventTypes.map((name) => (
+              <option key={name}>{name}</option>
             ))}
           </select>
-        </label>
-        <label>
-          Resource
           <select
-            aria-label="Activity resource"
+            aria-label="Resource"
             name="source"
             value={source}
             onChange={(event) => update('source', event.target.value)}
           >
             <option value="">All resources</option>
-            {[
-              ...new Set([
-                ...entries.map((entry) => entry.source),
-                ...(source ? [source] : []),
-              ]),
-            ]
-              .sort()
-              .map((value) => (
-                <option key={value}>{value}</option>
-              ))}
+            {[...sources].sort().map((name) => (
+              <option key={name}>{name}</option>
+            ))}
           </select>
-        </label>
-      </div>
-      <DataTable
-        scope="activity-timeline"
-        rows={entries.filter(
-          (entry) =>
-            (!type || entry.type === type) &&
-            (!source || entry.source === source),
-        )}
-        rowKey={(entry) => entry.id}
-        rowHref={(entry) => entry.href}
-        searchText={(entry) =>
-          entry.message + ' ' + entry.source + ' ' + entry.state
-        }
-        empty="No matching events"
-        columns={[
-          {
-            key: 'event',
-            title: 'Event',
-            render: (entry) => (
-              <span className="event-message">{entry.message}</span>
-            ),
-          },
-          {
-            key: 'source',
-            title: 'Resource',
-            render: (entry) => <strong>{entry.source}</strong>,
-          },
-          { key: 'type', title: 'Type', render: (entry) => entry.type },
-          {
-            key: 'state',
-            title: 'State',
-            render: (entry) => <Badge value={entry.state} />,
-          },
-          {
-            key: 'time',
-            title: 'Time',
-            render: (entry) => <RelativeTime value={entry.time} />,
-            sort: (entry) => entry.time,
-          },
-        ]}
-      />
-    </>
+        </>
+      }
+    />
   )
 }

@@ -1,3 +1,5 @@
+import { HardDrive } from 'lucide-react'
+
 import type { ContainerDetails } from '@/shared/types'
 import { Code, DataTable, Panel } from '@/shared/ui'
 
@@ -7,31 +9,32 @@ export function ContainerStorage({
   details: ContainerDetails | undefined
 }) {
   return (
-    <Panel
-      title="Observed mounts"
-      detail="Persistent data lives on this host unless the storage driver provides shared storage."
-    >
+    <Panel title="Storage" icon={HardDrive}>
       <DataTable
         scope="container-storage"
         rows={details?.mounts || []}
-        rowKey={(m) => m.source + '/' + m.target}
-        empty={details ? 'No mounts reported' : 'Mount inspection unavailable'}
+        rowKey={(mount) => mount.source + '/' + mount.target}
+        empty={details ? 'No storage attached' : 'Mount inspection unavailable'}
         columns={[
-          { key: 'type', title: 'Type', render: (m) => m.type || 'mount' },
+          {
+            key: 'type',
+            title: 'Type',
+            render: (mount) => mount.type || 'mount',
+          },
           {
             key: 'source',
             title: 'Source',
-            render: (m) => <Code value={m.source} />,
+            render: (mount) => <Code value={mount.source} />,
           },
           {
             key: 'target',
             title: 'Container path',
-            render: (m) => <Code value={m.target} />,
+            render: (mount) => <Code value={mount.target} />,
           },
           {
             key: 'access',
             title: 'Access',
-            render: (m) => (m.read_only ? 'Read only' : 'Read / write'),
+            render: (mount) => (mount.read_only ? 'Read only' : 'Read / write'),
           },
         ]}
       />

@@ -79,6 +79,20 @@ func (h *Handler) projectReleases(c *gin.Context) {
 	writeJSON(w, 200, rows)
 }
 
+func (h *Handler) projectChanges(c *gin.Context) {
+	w := c.Writer
+	u := currentUser(c)
+	if !requireProject(w, u, c.Param("name")) {
+		return
+	}
+	changes, err := h.operations.ProjectChanges(c.Param("name"))
+	if err != nil {
+		writeError(w, 400, err.Error())
+		return
+	}
+	writeJSON(w, 200, changes)
+}
+
 func (h *Handler) getProjectDocument(c *gin.Context) {
 	w := c.Writer
 	u := currentUser(c)

@@ -36,34 +36,6 @@
     grid-template-columns: 1fr;
     gap: 17px;
   }
-  .resource-meters {
-    gap: 16px;
-  }
-  .resource-heading {
-    flex-wrap: wrap;
-    gap: 3px;
-  }
-  .metric-strip {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 22px;
-    padding: 20px 0;
-  }
-  .metric-strip > div:nth-child(2) {
-    border-right: 0;
-  }
-  .metric-strip > div {
-    padding: 0 18px;
-  }
-  .metric-strip > div > small {
-    font-size: 12px;
-  }
-  .metric-strip strong {
-    font-size: 23px;
-  }
-  .section-heading {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
   .panel-heading {
     padding: 15px;
     flex-wrap: wrap;
@@ -87,39 +59,6 @@
   }
   .table-footer {
     font-size: 12px;
-  }
-  .host-resources {
-    padding: 18px;
-  }
-  .resource-heading h3 {
-    font-size: 12px;
-  }
-  .meter-label strong,
-  .meter-label span {
-    font-size: 12px;
-  }
-  .release-timeline {
-    flex-direction: column;
-    padding: 20px;
-    gap: 20px;
-  }
-  .release-stage:not(:last-child):after {
-    left: 16px;
-    top: 35px;
-    bottom: -20px;
-    right: unset;
-    height: auto;
-    width: 1px;
-  }
-  .release-stage h3 {
-    margin-top: 5px;
-  }
-  .release-stage p {
-    max-width: 50ch;
-  }
-  .release-stage .badge {
-    display: inline-flex;
-    margin-left: 9px;
   }
   .log-toolbar {
     padding: 10px;

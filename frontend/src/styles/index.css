@@ -6,9 +6,13 @@
 @import './feedback.css';
 @import './overview.css';
 @import './dashboard.css';
-@import './infrastructure.css';
-@import './graph-nodes.css';
-@import './graph-connections.css';
+@import './stat-strip.css';
+@import './resources.css';
+@import './workloads.css';
+@import './machine-map.css';
+@import './service-tree.css';
+@import './release-path.css';
+@import './settings.css';
 @import './metrics.css';
 @import './logs-editor.css';
 @import './dialogs.css';
@@ -19,8 +23,5 @@
 @import './responsive-compact.css';
 @import './responsive-mobile.css';
 @import './access.css';
-@import './settings.css';
 @import './navigation.css';
-
-@import './graph-responsive.css';
 @import './compact-workspace.css';

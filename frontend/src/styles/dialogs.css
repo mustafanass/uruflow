@@ -49,6 +49,74 @@
   max-width: 75ch;
 }
 
+.config-changes-title {
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.config-changes {
+  margin-bottom: 16px;
+}
+
+.config-changes > ul {
+  max-height: min(46vh, 420px);
+  overflow: auto;
+  margin: 0;
+  padding: 0 14px;
+  list-style: none;
+  font-size: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.config-changes li {
+  padding: 11px 0;
+}
+
+.config-changes li + li {
+  border-top: 1px solid var(--border);
+}
+
+.config-changes h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 13px;
+  font-weight: 550;
+  text-wrap: wrap;
+}
+
+.config-changes h3 > span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.config-changes dl {
+  margin: 4px 0 0;
+}
+
+.config-changes dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 3px 0;
+}
+
+.config-changes dt {
+  color: var(--muted);
+}
+
+.config-changes dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;

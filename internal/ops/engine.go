@@ -39,6 +39,7 @@ type Engine struct {
 	releaseMu       sync.Mutex
 	releaseRevision int64
 	releaseCache    []models.Release
+	releasedSpecs   map[string]models.Project
 	restartMu       sync.Mutex
 	restarting      map[string]bool
 }

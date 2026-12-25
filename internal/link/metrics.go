@@ -19,16 +19,13 @@
 package link
 
 import (
-	"fmt"
 	"time"
 
-	"github.com/mustafanass/uruflow/internal/activity"
-	"github.com/mustafanass/uruflow/internal/logic"
 	"github.com/mustafanass/uruflow/internal/models"
 	"github.com/mustafanass/uruflow/internal/ufp"
 )
 
-func (s *Server) applyMetrics(identity *ufp.Identity, metrics ufp.Metrics) {
+func (s *Server) applyMetrics(identity *ufp.Identity, metrics ufp.Metrics, now time.Time) {
 	system := &models.Metrics{
 		MetricsSec: metrics.System.MetricsSec, ContainersAvailable: metrics.ContainersAvailable,
 		CollectedAt: time.Unix(metrics.Timestamp, 0), Available: metrics.System.Available, Errors: metrics.System.Errors, CPUCores: metrics.System.CPUCores, HostUptime: metrics.System.HostUptime,
@@ -73,137 +70,5 @@ func (s *Server) applyMetrics(identity *ufp.Identity, metrics ufp.Metrics) {
 		}
 	}
 
-	s.evaluateAlerts(identity, metrics, containers)
-}
-
-func (s *Server) evaluateAlerts(identity *ufp.Identity, metrics ufp.Metrics, containers []models.Container) {
-	active, err := s.store.ListActiveAlerts()
-	if err != nil {
-		return
-	}
-
-	open := make(map[string]models.Alert, len(active))
-	for _, alert := range active {
-		if alert.AgentID == identity.AgentID {
-			open[alert.Message] = alert
-		}
-	}
-
-	raise := func(alert *models.Alert) {
-		if alert == nil {
-			return
-		}
-		if _, exists := open[alert.Message]; exists {
-			delete(open, alert.Message)
-			return
-		}
-		if err := s.store.CreateAlert(alert); err == nil {
-			s.publishAlert(alert)
-		}
-	}
-
-	raise(logic.CheckResource(identity.AgentID, identity.Name, logic.KindCPU, metrics.System.CPUPercent))
-	raise(logic.CheckResource(identity.AgentID, identity.Name, logic.KindMemory, metrics.System.MemoryPercent))
-	raise(logic.CheckResource(identity.AgentID, identity.Name, logic.KindDisk, metrics.System.DiskPercent))
-
-	for _, container := range containers {
-		if container.State == "running" {
-			continue
-		}
-		alert := logic.CheckContainerDown(identity.AgentID, identity.Name, container.Name)
-		alert.Project = container.Project
-		raise(alert)
-	}
-	if metrics.ContainersAvailable {
-		for _, missing := range s.missingContainers(identity.AgentID, containers) {
-			alert := logic.CheckContainerDown(identity.AgentID, identity.Name, missing.Name)
-			alert.Project = missing.Project
-			raise(alert)
-		}
-	}
-
-	for _, stale := range open {
-		if stale.Type != logic.KindAgentOffline && (metrics.ContainersAvailable || stale.Type != logic.KindContainerDown) {
-			s.store.ResolveAlert(stale.ID)
-		}
-	}
-}
-
-func (s *Server) missingContainers(agentID string, containers []models.Container) []models.Container {
-	present := make(map[string]bool, len(containers))
-	for _, container := range containers {
-		present[container.Project+"\x00"+container.Service] = true
-	}
-
-	projects, err := s.store.ListProjects()
-	if err != nil {
-		return nil
-	}
-	missing := make([]models.Container, 0)
-	for index := range projects {
-		release, err := s.store.LastSuccessfulRelease(projects[index].Name)
-		if err != nil {
-			continue
-		}
-		spec := release.Spec
-		if spec.Name == "" {
-			spec = projects[index]
-		}
-		if !contains(spec.Runners, agentID) {
-			continue
-		}
-		for _, service := range spec.ServiceList() {
-			if service.EffectiveMode() == models.ServiceModeJob {
-				continue
-			}
-			if present[spec.Name+"\x00"+service.Name] {
-				continue
-			}
-			name := "uruflow-" + spec.Name
-			if service.Name != "" {
-				name = fmt.Sprintf("%s-%s", name, service.Name)
-			}
-			missing = append(missing, models.Container{Name: name, Project: spec.Name, Service: service.Name, AgentID: agentID})
-		}
-	}
-	return missing
-}
-
-func contains(values []string, wanted string) bool {
-	for _, value := range values {
-		if value == wanted {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *Server) raiseAlert(alert *models.Alert) {
-	if alert == nil {
-		return
-	}
-
-	active, err := s.store.ListActiveAlerts()
-	if err == nil {
-		for _, existing := range active {
-			if existing.AgentID == alert.AgentID && existing.Message == alert.Message {
-				return
-			}
-		}
-	}
-	if err := s.store.CreateAlert(alert); err == nil {
-		s.publishAlert(alert)
-	}
-}
-
-func (s *Server) publishAlert(alert *models.Alert) {
-	if alert == nil {
-		return
-	}
-	level := "warning"
-	if alert.Severity == models.SeverityCritical {
-		level = "error"
-	}
-	s.publish(activity.Entry{Kind: activity.KindMessage, Time: alert.CreatedAt, Level: level,
-		Operation: alert.ID, Source: alert.AgentName, Message: alert.AgentName + " · " + alert.Message})
+	s.evaluateAlerts(identity, metrics, containers, now)
 }

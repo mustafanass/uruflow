@@ -10,6 +10,7 @@ import {
   ErrorState,
   LoadingIndicator,
   Panel,
+  ResourceTitle,
   Spinner,
 } from '@/shared/ui'
 import { RelativeTime } from '@/shared/ui/RelativeTime'
@@ -63,29 +64,30 @@ export function RegistryCatalog() {
     )
   const updating = loading || data?.refreshing
   const failure = error || data?.error
+  const empty = !data?.images.length
   return (
     <>
       <Panel
-        title="Artifact registry"
+        title="Images"
         actions={
           <button
-            className="button"
+            className="button small"
             disabled={!!updating}
             aria-busy={!!updating}
             onClick={refresh}
           >
             {updating ? <LoadingIndicator small /> : <RefreshCw size={15} />}{' '}
-            {updating ? 'Refreshing…' : 'Refresh catalog'}
+            {updating ? 'Refreshing…' : 'Refresh'}
           </button>
         }
         detail={
           data?.sampled_at && !data.sampled_at.startsWith('0001') ? (
             <>
-              Catalog sampled <RelativeTime value={data.sampled_at} /> · details
-              load when opened
+              Every stored image, checked{' '}
+              <RelativeTime value={data.sampled_at} />
             </>
           ) : (
-            'Repository names and tags load first'
+            'Every stored image'
           )
         }
       >
@@ -95,28 +97,23 @@ export function RegistryCatalog() {
             Some repositories could not be refreshed. Available tags are shown.
           </p>
         )}
-        {updating && !data?.images.length ? (
-          <Spinner label="Reading repository names…" />
-        ) : failure && !data?.images.length ? null : (
+        {empty && updating && <Spinner label="Reading repository names…" />}
+        {!(empty && (updating || failure)) && (
           <DataTable
             scope="registry-page"
             rows={data?.images || []}
             rowKey={(image) => image.repository + ':' + image.tag}
             onRow={setSelected}
             searchText={(image) => image.repository + ' ' + image.tag}
-            empty="No image manifests stored"
-            emptyDetail="Successfully built and pushed artifacts appear in this catalog."
+            placeholder="Find an image…"
+            empty="No images stored yet"
+            emptyDetail="Images appear here after a successful build."
             columns={[
               {
                 key: 'repository',
                 title: 'Repository',
                 render: (image) => (
-                  <div className="resource-title">
-                    <span className="resource-icon image">
-                      <Package size={18} />
-                    </span>
-                    <strong>{image.repository}</strong>
-                  </div>
+                  <ResourceTitle icon={Package} name={image.repository} />
                 ),
                 sort: (image) => image.repository,
               },

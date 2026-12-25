@@ -9,6 +9,8 @@ import { type Project } from '@/shared/types'
 import { LoadingIndicator, Badge, Modal, Spinner } from '@/shared/ui'
 import { errorText } from '@/shared/utils'
 
+type SourceMode = 'source' | 'image'
+
 const CodeEditor = lazy(() => import('@/shared/ui/CodeEditor'))
 export function CreateProject({ onClose }: { onClose: () => void }) {
   const { snapshot, notify } = useWorkspace()
@@ -16,7 +18,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
   const [environment, setEnvironment] = useState('prod')
   const [service, setService] = useState('api')
-  const [mode, setMode] = useState<'source' | 'image'>('source')
+  const [mode, setMode] = useState<SourceMode>('source')
   const [source, setSource] = useState('')
   const [branch, setBranch] = useState('main')
   const [builder, setBuilder] = useState('')
@@ -26,24 +28,26 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
   const [custom, setCustom] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const q = JSON.stringify
+  const quote = JSON.stringify
   const builders =
-    snapshot?.agents.filter((a) => a.roles.includes('builder')) || []
+    snapshot?.agents.filter((agent) => agent.roles.includes('builder')) || []
   const runnerChoices =
-    snapshot?.agents.filter((a) => a.roles.includes('runner')) || []
+    snapshot?.agents.filter((agent) => agent.roles.includes('runner')) || []
   const generated =
     [
-      `workflow: ${mode === 'image' ? 'deploy_only' : runners.length ? 'build_deploy' : 'build_only'}`,
-      ...(mode === 'source' && builder ? [`builder: ${q(builder)}`] : []),
+      'workflow: ' + projectWorkflow(mode, runners),
+      ...(mode === 'source' && builder ? [`builder: ${quote(builder)}`] : []),
       ...(runners.length
-        ? ['runners:', ...runners.map((r) => '  - ' + q(r))]
+        ? ['runners:', ...runners.map((runner) => '  - ' + quote(runner))]
         : []),
       'services:',
       `  ${service || 'api'}:`,
-      mode === 'image' ? `    image: ${q(source)}` : `    git: ${q(source)}`,
+      mode === 'image'
+        ? `    image: ${quote(source)}`
+        : `    git: ${quote(source)}`,
       ...(mode === 'source'
         ? [
-            `    branch: ${q(branch)}`,
+            `    branch: ${quote(branch)}`,
             '    dockerfile: Dockerfile',
             '    context: .',
           ]
@@ -51,7 +55,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
       ...(port
         ? [
             '    ports:',
-            ...port.split(',').map((p) => '      - ' + q(p.trim())),
+            ...port.split(',').map((entry) => '      - ' + quote(entry.trim())),
           ]
         : []),
     ].join('\n') + '\n'
@@ -60,15 +64,15 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError('')
     try {
-      const p = await api<Project>('/api/projects', {
+      const project = await api<Project>('/api/projects', {
         method: 'POST',
         body: { name, environment, content: advanced ? custom : generated },
       })
       notify('Project environment created')
       onClose()
-      navigate('/projects/' + segment(p.name))
-    } catch (e) {
-      setError(errorText(e))
+      navigate('/projects/' + segment(project.name))
+    } catch (failure) {
+      setError(errorText(failure))
       setBusy(false)
     }
   }
@@ -91,8 +95,8 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
               required
               pattern="[a-z0-9](?:[a-z0-9]|-)*"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="urufi"
+              onChange={(event) => setName(event.target.value)}
+              placeholder="shop"
               name="name"
               autoComplete="off"
               spellCheck={false}
@@ -104,7 +108,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
               required
               pattern="[a-z0-9](?:[a-z0-9]|-)*"
               value={environment}
-              onChange={(e) => setEnvironment(e.target.value)}
+              onChange={(event) => setEnvironment(event.target.value)}
               name="environment"
               autoComplete="off"
               spellCheck={false}
@@ -146,7 +150,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
                   required
                   pattern="[a-z0-9](?:[a-z0-9]|-)*"
                   value={service}
-                  onChange={(e) => setService(e.target.value)}
+                  onChange={(event) => setService(event.target.value)}
                   name="service"
                   autoComplete="off"
                   spellCheck={false}
@@ -156,8 +160,8 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
                 Service source
                 <select
                   value={mode}
-                  onChange={(e) => {
-                    setMode(e.target.value as 'source' | 'image')
+                  onChange={(event) => {
+                    setMode(event.target.value as 'source' | 'image')
                     setSource('')
                   }}
                 >
@@ -171,7 +175,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
               <input
                 required
                 value={source}
-                onChange={(e) => setSource(e.target.value)}
+                onChange={(event) => setSource(event.target.value)}
                 placeholder={
                   mode === 'source'
                     ? 'git@github.com:your-org/service.git'
@@ -202,7 +206,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
                   <input
                     required
                     value={branch}
-                    onChange={(e) => setBranch(e.target.value)}
+                    onChange={(event) => setBranch(event.target.value)}
                     name="branch"
                     autoComplete="off"
                     spellCheck={false}
@@ -213,12 +217,12 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
                   <select
                     required
                     value={builder}
-                    onChange={(e) => setBuilder(e.target.value)}
+                    onChange={(event) => setBuilder(event.target.value)}
                   >
                     <option value="">Select a builder</option>
-                    {builders.map((a) => (
-                      <option key={a.id} value={a.name}>
-                        {a.name} · {a.status}
+                    {builders.map((agent) => (
+                      <option key={agent.id} value={agent.name}>
+                        {agent.name} · {agent.status}
                       </option>
                     ))}
                   </select>
@@ -229,24 +233,26 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
               <legend>Runner machines</legend>
               {runnerChoices.length ? (
                 <div className="runner-choices">
-                  {runnerChoices.map((a) => (
-                    <label key={a.id}>
+                  {runnerChoices.map((agent) => (
+                    <label key={agent.id}>
                       <input
                         type="checkbox"
-                        checked={runners.includes(a.name)}
-                        onChange={(e) =>
+                        checked={runners.includes(agent.name)}
+                        onChange={(event) =>
                           setRunners(
-                            e.target.checked
-                              ? [...runners, a.name]
-                              : runners.filter((n) => n !== a.name),
+                            event.target.checked
+                              ? [...runners, agent.name]
+                              : runners.filter(
+                                  (runner) => runner !== agent.name,
+                                ),
                           )
                         }
                         autoComplete="off"
                         spellCheck={false}
                       />
                       <Server size={15} />
-                      <span>{a.name}</span>
-                      <Badge value={a.status} />
+                      <span>{agent.name}</span>
+                      <Badge value={agent.status} />
                     </label>
                   ))}
                 </div>
@@ -264,7 +270,7 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
               <small>Optional, comma separated. For example: 8080:80</small>
               <input
                 value={port}
-                onChange={(e) => setPort(e.target.value)}
+                onChange={(event) => setPort(event.target.value)}
                 placeholder="8080:80"
                 name="port"
                 autoComplete="off"
@@ -295,4 +301,11 @@ export function CreateProject({ onClose }: { onClose: () => void }) {
       </form>
     </Modal>
   )
+}
+
+function projectWorkflow(mode: SourceMode, runners: string[]) {
+  if (mode === 'image') {
+    return 'deploy_only'
+  }
+  return runners.length ? 'build_deploy' : 'build_only'
 }

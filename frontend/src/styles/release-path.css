@@ -1,0 +1,139 @@
+.release-path {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0 0 20px;
+  padding: 22px 24px 20px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.release-path > li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.release-path > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 10px;
+  left: 48px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+}
+.release-path > li:has(~ .is-done, ~ .is-failed, ~ .is-running)::before {
+  background: var(--good);
+}
+.release-path-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.is-done > .release-path-mark {
+  color: var(--good);
+  background: var(--good-surface);
+  border-color: var(--good-border);
+}
+.is-failed > .release-path-mark {
+  color: var(--bad);
+  background: var(--bad-surface);
+  border-color: var(--bad-border);
+}
+.is-running > .release-path-mark {
+  color: var(--warn);
+  background: var(--warn-surface);
+  border-color: var(--warn-border);
+}
+.release-path > li > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding-right: 18px;
+  overflow-wrap: anywhere;
+}
+.release-path h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  min-height: 25px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.release-path strong {
+  font-weight: 550;
+  color: var(--ink);
+}
+.machine-marks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.machine-marks > i {
+  width: 6px;
+  height: 16px;
+  background: var(--border);
+  border-radius: 2px;
+}
+.machine-marks > .tone-good {
+  background: var(--good);
+}
+.machine-marks > .tone-bad {
+  background: var(--bad);
+}
+.machine-marks > .tone-warn {
+  background: var(--gold);
+}
+.machine-marks > span {
+  margin-left: 5px;
+  color: var(--muted);
+}
+.release-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 20px;
+}
+.release-body .facts > div {
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 1340px) {
+  .release-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 600px) {
+  .release-path {
+    grid-auto-flow: row;
+    gap: 22px;
+    padding: 18px;
+  }
+  .release-path > li {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+  .release-path > li:not(:last-child)::before {
+    top: 44px;
+    right: auto;
+    bottom: -16px;
+    left: 18px;
+    width: 2px;
+    height: auto;
+  }
+  .release-path h2 {
+    min-height: 38px;
+  }
+}

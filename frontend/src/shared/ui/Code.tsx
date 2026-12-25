@@ -15,8 +15,8 @@ export function CopyButton({
   const { notify } = useWorkspace()
   useEffect(() => {
     if (copied) {
-      const t = setTimeout(() => setCopied(false), 1800)
-      return () => clearTimeout(t)
+      const timer = setTimeout(() => setCopied(false), 1800)
+      return () => clearTimeout(timer)
     }
   }, [copied])
   return (
@@ -42,14 +42,16 @@ export function CopyButton({
 }
 export function Code({
   value,
+  text = value,
   copy = false,
 }: {
   value: string
+  text?: string
   copy?: boolean
 }) {
   return (
     <span className="code-value">
-      <code>{value || '—'}</code>
+      <code title={text === value ? undefined : value}>{text || '—'}</code>
       {copy && value && <CopyButton value={value} />}
     </span>
   )

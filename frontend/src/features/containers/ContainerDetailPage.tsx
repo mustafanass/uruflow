@@ -1,37 +1,36 @@
-import { withTab } from '@/shared/utils/url'
-import { RelativeTime } from '@/shared/ui/RelativeTime'
 import { useEffect, useState } from 'react'
+
+import { Container as ContainerIcon } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
-import { ArrowUpRight, RotateCw, Server } from 'lucide-react'
-
-import { api, segment } from '@/shared/api'
+import { segment } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
-import { type Container } from '@/shared/types'
+import type { Container, Snapshot } from '@/shared/types'
 import {
-  Badge,
   CopyButton,
   EmptyState,
   LogViewer,
   PageHeader,
   Panel,
+  ResourceIcon,
   Spinner,
   Tabs,
   TabPanel,
 } from '@/shared/ui'
-import { containerState, fresh } from '@/shared/utils'
+import { RelativeTime } from '@/shared/ui/RelativeTime'
+import { withTab } from '@/shared/utils/url'
 
-import { ContainerHealth } from './ContainerHealth'
 import { ContainerMetrics } from './ContainerMetrics'
-import { ContainerNetwork } from './ContainerNetwork'
 import { ContainerOverview } from './ContainerOverview'
-import { ContainerStorage } from './ContainerStorage'
+import { ContainerStatus } from './ContainerStatus'
 import { ContainerTerminal } from './ContainerTerminal'
+import { RestartContainer } from './RestartContainer'
+import { containerWorkload, isFailing, serviceLabel } from './workload'
+import { WorkloadBadge } from './WorkloadBadge'
 
 export default function ContainerDetailPage() {
   const { agent = '', id = '' } = useParams()
-  const { snapshot, canOperate, confirm } = useWorkspace()
-  const [params, setParams] = useSearchParams()
+  const { snapshot } = useWorkspace()
   const observed = snapshot?.containers.find(
     (container) => container.agent_id === agent && container.id === id,
   )
@@ -42,12 +41,12 @@ export default function ContainerDetailPage() {
   if (!snapshot) {
     return <Spinner />
   }
-  const c =
+  const container =
     observed ||
     (lastKnown?.id === id && lastKnown.agent_id === agent
       ? lastKnown
       : undefined)
-  if (!c) {
+  if (!container) {
     return (
       <EmptyState
         title="Container is no longer in the current inventory"
@@ -60,140 +59,118 @@ export default function ContainerDetailPage() {
       />
     )
   }
+  return (
+    <ContainerDetail
+      key={agent + '/' + id}
+      container={container}
+      snapshot={snapshot}
+      removed={!observed}
+    />
+  )
+}
+
+function ContainerDetail({
+  container,
+  snapshot,
+  removed,
+}: {
+  container: Container
+  snapshot: Snapshot
+  removed: boolean
+}) {
+  const { canOperate } = useWorkspace()
+  const [params, setParams] = useSearchParams()
+  const workload = containerWorkload(container, snapshot)
+  const [firstTab] = useState(() => (isFailing(workload) ? 'Logs' : 'Overview'))
+
+  const operable = canOperate && !!container.project
   const tabs = [
     'Overview',
     'Logs',
-    ...(canOperate && c.project ? ['Terminal'] : []),
+    ...(operable ? ['Terminal'] : []),
     'Metrics',
     'Inspect',
   ]
-  const tab = tabs.includes(params.get('tab') || '')
-    ? params.get('tab')!
-    : 'Overview'
-  const host = snapshot.agents.find((a) => a.id === agent)
-  const current = !!observed && fresh(host, c.observed_at)
-  const valid = c.stats_available && current
-  const details = c.details
-  const observation = JSON.stringify(c, null, 2)
-  const state = containerState(c, snapshot)
-  const releasing = snapshot.releases.some(
-    (r) =>
-      r.project === c.project &&
-      !['succeeded', 'failed', 'skipped'].includes(r.status),
+  const requested = params.get('tab') || ''
+  const tab = tabs.includes(requested) ? requested : firstTab
+  const host = snapshot.agents.find((agent) => agent.id === container.agent_id)
+  const project = snapshot.projects.find(
+    (candidate) => candidate.name === container.project,
   )
+  const label = project
+    ? serviceLabel(workload.service, project)
+    : workload.service
+  const observation = JSON.stringify(container, null, 2)
   return (
     <>
       <PageHeader
-        title={c.name}
+        title={label}
+        icon={<ResourceIcon icon={ContainerIcon} large />}
+        status={removed ? undefined : <WorkloadBadge workload={workload} />}
         eyebrow={
           <>
             <Link to="/agents?tab=Containers">Containers</Link>
             <span>/</span>
-            <span>{host?.name || agent}</span>
+            {project ? (
+              <Link to={'/projects/' + segment(project.name)}>
+                {project.name}
+              </Link>
+            ) : (
+              <span>{container.project || 'Outside any project'}</span>
+            )}
           </>
         }
         description={
           <>
-            {c.project || 'System workload'}
-            {c.service ? ' / ' + c.service : ''} · Sample{' '}
-            <RelativeTime value={c.observed_at} />
+            On{' '}
+            <Link to={'/agents/' + segment(container.agent_id)}>
+              {host?.name || container.agent_id}
+            </Link>
+            , updated <RelativeTime value={container.observed_at} />
           </>
         }
         actions={
-          <>
-            <Badge value={state} />
-            {c.project && (
-              <Link className="button" to={'/projects/' + segment(c.project)}>
-                Open project
-                <ArrowUpRight size={15} />
-              </Link>
-            )}
-            <Link className="button" to={'/agents/' + segment(agent)}>
-              <Server size={15} />
-              Open host
-            </Link>
-            {canOperate && c.project && observed && (
-              <button
-                className="button"
-                disabled={
-                  releasing ||
-                  state === 'restarting' ||
-                  host?.status !== 'online'
-                }
-                title={
-                  releasing
-                    ? 'A release is in progress for this project'
-                    : state === 'restarting'
-                      ? 'A restart is in progress'
-                      : undefined
-                }
-                onClick={() =>
-                  confirm({
-                    title: 'Restart ' + c.name,
-                    description:
-                      'Docker stops this container gracefully, then starts it again with the same configuration and data. Open connections and terminal sessions end.',
-                    label: 'Restart container',
-                    success: 'Container restarted',
-                    run: () =>
-                      api(
-                        `/api/containers/${segment(agent)}/${segment(id)}/restart`,
-                        { method: 'POST' },
-                      ),
-                  })
-                }
-              >
-                <RotateCw size={15} />
-                Restart
-              </button>
-            )}
-          </>
+          operable &&
+          !removed && (
+            <RestartContainer
+              container={container}
+              label={label}
+              snapshot={snapshot}
+            />
+          )
         }
       />
-      {!current && (
-        <div className="inline-warning">
-          {observed
-            ? 'This is the last reported observation. The current workload state is unknown.'
-            : 'This container left the inventory. Its last observation and loaded logs remain available here.'}
-        </div>
-      )}
+      <ContainerStatus
+        workload={workload}
+        container={container}
+        project={project}
+        host={host}
+        removed={removed}
+      />
       <Tabs
         items={tabs}
         value={tab}
         onChange={(value) =>
-          setParams((current) => withTab(current, value, 'Overview'))
+          setParams((current) => withTab(current, value, firstTab))
         }
       />
       <TabPanel value={tab}>
-        {tab === 'Overview' && (
-          <>
-            <ContainerOverview
-              host={host}
-              c={c}
-              valid={valid}
-              details={details}
-            />
-            <div className="two-columns">
-              <div className="stack">
-                <ContainerNetwork details={details} />
-              </div>
-              <ContainerStorage details={details} />
-            </div>
-            <ContainerHealth details={details} />
-          </>
-        )}
+        {tab === 'Overview' && <ContainerOverview container={container} />}
         {tab === 'Terminal' &&
-          (observed && c.state === 'running' ? (
-            <ContainerTerminal agent={agent} id={id} />
+          (!removed && container.state === 'running' ? (
+            <ContainerTerminal agent={container.agent_id} id={container.id} />
           ) : (
             <EmptyState
               title="Terminal unavailable"
               detail="A shell opens only in a running container from the current inventory."
             />
           ))}
-        {tab === 'Metrics' && <ContainerMetrics c={c} host={host} />}
+        {tab === 'Metrics' && (
+          <ContainerMetrics container={container} host={host} />
+        )}
         {tab === 'Logs' && (
           <LogViewer
-            url={`/api/containers/${segment(agent)}/${segment(id)}/logs`}
+            url={`/api/containers/${segment(container.agent_id)}/${segment(container.id)}/logs`}
           />
         )}
         {tab === 'Inspect' && (

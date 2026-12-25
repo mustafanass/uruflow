@@ -12,7 +12,7 @@ export function releaseDefinition(spec?: Project) {
     if (value && typeof value === 'object')
       return Object.fromEntries(
         Object.entries(value)
-          .sort(([a], [b]) => a.localeCompare(b))
+          .sort(([first], [second]) => first.localeCompare(second))
           .map(([key, item]) => [key, ordered(item)]),
       )
     return value

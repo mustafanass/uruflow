@@ -31,11 +31,13 @@ URUFLOW 3 keeps UFP frame version `0x04`. Update agents for independent browser 
 
 Agents on 3.0.6 or earlier keep deploying with a 3.1.0 server. They keep the report interval from their own `agent.yaml`, and project deletion cannot remove their volumes, until they are upgraded to 3.1.0.
 
+Projects that were stopped before this version still count as not running, because the server did not record the stop. Deploy them, or resolve their alerts under **Activity**.
+
 ## Move operator work to the browser
 
 Configure the separate `web` listener, default `127.0.0.1:9002`. Use [Configuration](configuration.md#operator-listener) for HTTPS or a local reverse proxy.
 
-For an installation without browser users, use the private setup token to create its first administrator. For an existing browser installation, keep the account database and sign in normally. Review user roles and project grants under **System → Access**.
+For an installation without browser users, use the private setup token to create its first administrator. For an existing browser installation, keep the account database and sign in normally. Review user roles and project grants under **Settings → Access**.
 
 Project editing, deployment, restoration, agent enrollment, observations and logs now use the [browser workspace](interface.md). The `uruflow` command without arguments prints help. Services must invoke `uruflow serve`; agent services invoke `uruflow-agent run`.
 

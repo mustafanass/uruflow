@@ -1,36 +1,48 @@
-import { type Release } from '@/shared/types'
-import { Code, DataTable, Panel } from '@/shared/ui'
+import { Box } from 'lucide-react'
 
-export function ReleaseArtifacts({ r }: { r: Release }) {
-  const artifacts = Object.entries(r.images || {})
-  if (!artifacts.length && r.image) {
-    artifacts.push([r.project, r.image])
+import type { Release } from '@/shared/types'
+import { Code, DataTable, Panel, ResourceTitle } from '@/shared/ui'
+
+import { shortCommit, shortImage } from './release-summary'
+
+export function ReleaseArtifacts({ release }: { release: Release }) {
+  const artifacts = Object.entries(release.images || {})
+  if (!artifacts.length && release.image) {
+    artifacts.push([release.project, release.image])
+  }
+  if (!artifacts.length) {
+    return null
   }
   return (
-    <Panel
-      title="Service artifacts"
-      detail="Exact image references and resolved source commits for this release."
-    >
+    <Panel title="Services" detail="The exact commit and image of each one.">
       <DataTable
         scope="release-artifacts"
         rows={artifacts}
-        rowKey={(a) => a[0]}
-        empty="No artifacts recorded yet"
+        rowKey={([service]) => service}
         columns={[
           {
             key: 'service',
             title: 'Service',
-            render: (a) => <strong>{a[0] || r.project}</strong>,
-          },
-          {
-            key: 'image',
-            title: 'Immutable image',
-            render: (a) => <Code value={a[1]} copy />,
+            className: 'nowrap',
+            render: ([service]) => (
+              <ResourceTitle icon={Box} name={service || release.project} />
+            ),
           },
           {
             key: 'commit',
-            title: 'Source commit',
-            render: (a) => <Code value={r.commits?.[a[0]] || r.commit || ''} />,
+            title: 'Commit',
+            className: 'nowrap',
+            render: ([service]) => {
+              const commit = release.commits?.[service] || release.commit
+              return <Code value={commit} text={shortCommit(commit)} />
+            },
+          },
+          {
+            key: 'image',
+            title: 'Image',
+            render: ([, image]) => (
+              <Code value={image} text={shortImage(image)} copy />
+            ),
           },
         ]}
       />

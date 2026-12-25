@@ -24,10 +24,14 @@ export function ProjectDelete({ name }: { name: string }) {
         method: 'DELETE',
         body: { volumes, images },
       })
-      notify('Project deleted')
+      notify(
+        images
+          ? 'Project deleted. Registry space is freed in the background; Settings → Registry shows maintenance until it finishes.'
+          : 'Project deleted',
+      )
       navigate('/projects')
-    } catch (e) {
-      setError(errorText(e))
+    } catch (failure) {
+      setError(errorText(failure))
       setBusy(false)
     }
   }
@@ -65,7 +69,7 @@ export function ProjectDelete({ name }: { name: string }) {
               <input
                 type="checkbox"
                 checked={volumes}
-                onChange={(e) => setVolumes(e.target.checked)}
+                onChange={(event) => setVolumes(event.target.checked)}
                 name="volumes"
               />
               Also delete its data volumes
@@ -74,7 +78,7 @@ export function ProjectDelete({ name }: { name: string }) {
               <input
                 type="checkbox"
                 checked={images}
-                onChange={(e) => setImages(e.target.checked)}
+                onChange={(event) => setImages(event.target.checked)}
                 name="images"
               />
               Also delete its registry images

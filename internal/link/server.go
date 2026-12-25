@@ -61,6 +61,12 @@ type Server struct {
 	sessions map[string]*Session
 	mu       sync.RWMutex
 
+	watches      map[string]*alertWatch
+	paused       map[string]bool
+	absences     map[string]*time.Timer
+	offlineGrace time.Duration
+	alertMu      sync.Mutex
+
 	subscribers []Events
 	subMu       sync.RWMutex
 }
@@ -68,11 +74,15 @@ type Server struct {
 func NewServer(cfg *config.Config, store storage.Store) *Server {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Server{
-		cfg:      cfg,
-		store:    store,
-		ctx:      ctx,
-		cancel:   cancel,
-		sessions: make(map[string]*Session),
+		cfg:          cfg,
+		store:        store,
+		ctx:          ctx,
+		cancel:       cancel,
+		sessions:     make(map[string]*Session),
+		watches:      make(map[string]*alertWatch),
+		paused:       make(map[string]bool),
+		absences:     make(map[string]*time.Timer),
+		offlineGrace: logic.OfflineGrace,
 	}
 }
 
@@ -144,6 +154,10 @@ func (s *Server) Start() error {
 	if err != nil {
 		return err
 	}
+	agents, err := s.store.ListAgents()
+	if err != nil {
+		return fmt.Errorf("list agents: %w", err)
+	}
 
 	listener, err := tls.Listen("tcp", s.cfg.UFPAddr(), tlsConfig)
 	if err != nil {
@@ -153,6 +167,11 @@ func (s *Server) Start() error {
 	s.listener = listener
 	logger.Info("[LINK] %s listening on %s", ufp.ProtocolName, s.cfg.UFPAddr())
 
+	for _, agent := range agents {
+		if !agent.LastSeen.IsZero() {
+			s.awaitReturn(agent.ID, agent.Name)
+		}
+	}
 	go s.accept()
 	return nil
 }
@@ -342,13 +361,7 @@ func (s *Server) markReady(session *Session) error {
 	}
 	session.ready.Store(true)
 	s.mu.Unlock()
-	if alerts, err := s.store.ListActiveAlerts(); err == nil {
-		for _, alert := range alerts {
-			if alert.AgentID == agent.ID && alert.Type == logic.KindAgentOffline {
-				s.store.ResolveAlert(alert.ID)
-			}
-		}
-	}
+	s.resolveOffline(agent.ID)
 	s.notify(func(events Events) { events.AgentConnected(agent) })
 	s.publish(activity.Entry{Kind: activity.KindMessage, Level: "success", Source: agent.Name,
 		Message: agent.Name + " · agent online"})
@@ -374,7 +387,8 @@ func (s *Server) unregister(session *Session) {
 	}
 
 	s.store.SetAgentStatus(agentID, models.AgentOffline)
-	s.raiseAlert(logic.CheckAgentOffline(agentID, session.identity.Name))
+	s.forgetWatch(agentID)
+	s.awaitReturn(agentID, session.identity.Name)
 	s.notify(func(events Events) { events.AgentDisconnected(agentID) })
 	s.publish(activity.Entry{Kind: activity.KindMessage, Level: "warning", Source: session.identity.Name,
 		Message: session.identity.Name + " · agent offline"})

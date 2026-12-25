@@ -20,6 +20,7 @@ package observe
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,23 +29,53 @@ import (
 	"github.com/mustafanass/uruflow/internal/secrets"
 )
 
+const stateStopped = "stopped"
+
+type stoppedKey struct {
+	agentID string
+	project string
+	service string
+}
+
+type Placement struct {
+	Service string `json:"service"`
+	AgentID string `json:"agent_id"`
+	State   string `json:"state"`
+}
+
 type Snapshot struct {
-	Graphs          map[string]ProjectGraphs `json:"graphs"`
-	Fleet           Graph                    `json:"fleet_graph"`
-	ProjectStates   map[string]string        `json:"project_states"`
-	At              time.Time                `json:"at"`
-	ServerName      string                   `json:"server_name"`
-	Version         string                   `json:"version"`
-	Host            *models.Metrics          `json:"host"`
-	Agents          []models.Agent           `json:"agents"`
-	Projects        []models.Project         `json:"projects"`
-	Containers      []models.Container       `json:"containers"`
-	Releases        []models.Release         `json:"releases"`
-	Alerts          []models.Alert           `json:"alerts"`
-	Activity        []activity.Entry         `json:"activity"`
-	Problems        []string                 `json:"problems"`
-	Registry        string                   `json:"registry"`
-	RegistryAddress string                   `json:"registry_address"`
+	EmptyPlacements map[string][]Placement `json:"empty_placements"`
+	ProjectStates   map[string]string      `json:"project_states"`
+	ConfigStates    map[string]ConfigState `json:"config_states"`
+	At              time.Time              `json:"at"`
+	ServerName      string                 `json:"server_name"`
+	Version         string                 `json:"version"`
+	Host            *models.Metrics        `json:"host"`
+	Agents          []models.Agent         `json:"agents"`
+	Projects        []models.Project       `json:"projects"`
+	Containers      []models.Container     `json:"containers"`
+	Releases        []models.Release       `json:"releases"`
+	Alerts          []models.Alert         `json:"alerts"`
+	Activity        []activity.Entry       `json:"activity"`
+	Problems        []string               `json:"problems"`
+	Registry        string                 `json:"registry"`
+	RegistryAddress string                 `json:"registry_address"`
+
+	stopped map[stoppedKey]bool
+}
+
+func (s *Snapshot) MarkStopped(services []models.StoppedService) {
+	s.stopped = make(map[stoppedKey]bool, len(services))
+	for _, service := range services {
+		s.stopped[stoppedKey{agentID: service.AgentID, project: service.Project, service: service.Service}] = true
+	}
+	for i := range s.Containers {
+		container := &s.Containers[i]
+		key := stoppedKey{agentID: container.AgentID, project: container.Project, service: container.Service}
+		if s.stopped[key] && container.State != "running" && container.State != "restarting" {
+			container.State = stateStopped
+		}
+	}
 }
 
 func (s Snapshot) Agent(id string) *models.Agent {
@@ -116,7 +147,7 @@ func (s Snapshot) ProjectState(p models.Project) string {
 		}
 		return string(latest.Status)
 	}
-	found, unknown, bad, ready := 0, 0, 0, 0
+	found, unknown, bad, running, completed, stopped := 0, 0, 0, 0, 0, 0
 	for _, service := range p.ServiceList() {
 		for _, runner := range p.Runners {
 			matched := false
@@ -129,25 +160,30 @@ func (s Snapshot) ProjectState(p models.Project) string {
 				switch s.ContainerState(c, service.EffectiveMode() == models.ServiceModeJob) {
 				case "unknown":
 					unknown++
-				case "healthy", "running", "completed":
-					ready++
+				case "healthy", "running":
+					running++
+				case "completed":
+					completed++
+				case stateStopped:
+					stopped++
 				default:
 					bad++
 				}
 			}
-			if !matched {
-				if s.ExpectedState(p, service, runner) == "completed" {
-					ready++
-					continue
-				}
-				if latest == nil {
-					continue
-				}
-				if a := s.Agent(runner); a == nil || a.Metrics == nil || !a.Metrics.ContainersAvailable || !s.Fresh(runner, a.Metrics.CollectedAt) {
-					unknown++
-				} else {
-					bad++
-				}
+			if matched {
+				continue
+			}
+			switch s.ExpectedState(p, service, runner) {
+			case "completed":
+				completed++
+			case "unknown":
+				unknown++
+			case stateStopped:
+				stopped++
+			case "undeployed":
+				continue
+			default:
+				bad++
 			}
 		}
 	}
@@ -163,7 +199,13 @@ func (s Snapshot) ProjectState(p models.Project) string {
 	if unknown > 0 {
 		return "unknown"
 	}
-	if ready > 0 {
+	if running > 0 {
+		return "running"
+	}
+	if stopped > 0 {
+		return stateStopped
+	}
+	if completed > 0 {
 		return "running"
 	}
 	return "undeployed"
@@ -246,6 +288,9 @@ func (s Snapshot) ExpectedState(p models.Project, service models.Service, runner
 	if latest == nil {
 		return "undeployed"
 	}
+	if !includesPlacement(latest.Spec, service.Name, runner) {
+		return "undeployed"
+	}
 	if service.EffectiveMode() == models.ServiceModeJob && latest.Status == models.StatusSucceeded {
 		for _, old := range latest.Spec.ServiceList() {
 			if old.Name == service.Name && old.EffectiveMode() == models.ServiceModeJob {
@@ -260,5 +305,45 @@ func (s Snapshot) ExpectedState(p models.Project, service models.Service, runner
 	if !latest.Status.Done() {
 		return "deploying"
 	}
+	if s.stopped[stoppedKey{agentID: runner, project: p.Name, service: service.Name}] {
+		return stateStopped
+	}
 	return "missing"
+}
+
+func (s Snapshot) FindEmptyPlacements(p models.Project) []Placement {
+	placements := []Placement{}
+	for _, service := range p.ServiceList() {
+		for _, runner := range p.Runners {
+			if s.hasContainer(p.Name, service.Name, runner) {
+				continue
+			}
+			placements = append(placements, Placement{Service: service.Name, AgentID: runner, State: s.ExpectedState(p, service, runner)})
+		}
+	}
+	return placements
+}
+
+func (s Snapshot) hasContainer(project, service, runner string) bool {
+	for _, container := range s.Containers {
+		if container.Project == project && container.Service == service && container.AgentID == runner {
+			return true
+		}
+	}
+	return false
+}
+
+func includesPlacement(released models.Project, service, runner string) bool {
+	if len(released.Runners) == 0 {
+		return true
+	}
+	if !slices.Contains(released.Runners, runner) {
+		return false
+	}
+	for _, candidate := range released.ServiceList() {
+		if candidate.Name == service {
+			return true
+		}
+	}
+	return false
 }

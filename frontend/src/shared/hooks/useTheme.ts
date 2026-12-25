@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-type Theme = 'system' | 'light' | 'dark'
+export type Theme = 'system' | 'light' | 'dark'
+const nextThemes: Record<Theme, Theme> = {
+  system: 'light',
+  light: 'dark',
+  dark: 'system',
+}
 const media = window.matchMedia('(prefers-color-scheme: dark)')
 function subscribe(changed: () => void) {
   window.addEventListener('uruflow:theme', changed)
@@ -14,6 +19,13 @@ function selectedTheme(): Theme {
   const value = document.documentElement.dataset.theme
   return value === 'dark' || value === 'light' ? value : 'system'
 }
+function resolvedTheme() {
+  const theme = selectedTheme()
+  if (theme !== 'system') {
+    return theme
+  }
+  return media.matches ? 'dark' : 'light'
+}
 export function setTheme(value: Theme) {
   document.documentElement.dataset.theme = value
   try {
@@ -23,12 +35,6 @@ export function setTheme(value: Theme) {
 }
 export function useTheme() {
   const theme = useSyncExternalStore(subscribe, selectedTheme)
-  const resolved = useSyncExternalStore(subscribe, () =>
-    selectedTheme() === 'system'
-      ? media.matches
-        ? 'dark'
-        : 'light'
-      : selectedTheme(),
-  )
-  return { theme, resolved }
+  const resolved = useSyncExternalStore(subscribe, resolvedTheme)
+  return { theme, resolved, next: nextThemes[theme] }
 }

@@ -105,7 +105,11 @@ services:
 	if _, err = engine.CreateProject("billing", "staging", "runners: [runner-02]\nservices:\n  api:\n    image: nginx@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"); err != nil {
 		t.Fatal(err)
 	}
-	r := models.Release{ID: "release-20261101-a13bd85", Project: p.Name, Status: models.StatusSucceeded, Spec: *p, Commit: "a13bd85f23b05e98", Branch: "main", Builder: "build-01", BuilderName: "build-01", Trigger: models.TriggerManual, Image: "registry.example/commerce/api@sha256:aabbcc", Images: map[string]string{"api": "registry.example/commerce/api@sha256:aabbcc", "web": "nginx@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "worker": "redis@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, StartedAt: time.Now().Add(-4 * time.Minute)}
+	deployed, err := store.GetProject(p.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := models.Release{ID: "release-20261101-a13bd85", Project: p.Name, Status: models.StatusSucceeded, Spec: *deployed, Commit: "a13bd85f23b05e98", Branch: "main", Builder: "build-01", BuilderName: "build-01", Trigger: models.TriggerManual, Image: "registry.example/commerce/api@sha256:aabbcc", Images: map[string]string{"api": "registry.example/commerce/api@sha256:aabbcc", "web": "nginx@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "worker": "redis@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, StartedAt: time.Now().Add(-4 * time.Minute)}
 	if err = store.CreateRelease(&r); err != nil {
 		t.Fatal(err)
 	}

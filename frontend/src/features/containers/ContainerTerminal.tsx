@@ -170,7 +170,7 @@ export function ContainerTerminal({
             className="icon-button"
             title="Open a new terminal session"
             aria-label="Open a new terminal session"
-            onClick={() => setVersion((v) => v + 1)}
+            onClick={() => setVersion((value) => value + 1)}
           >
             <RefreshCw size={16} />
           </button>

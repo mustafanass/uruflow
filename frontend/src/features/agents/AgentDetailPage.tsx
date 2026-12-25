@@ -1,78 +1,81 @@
-import { withTab } from '@/shared/utils/url'
-import {
-  Link,
-  Navigate,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom'
-import { Activity, Trash2 } from 'lucide-react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+
+import { Activity, Server } from 'lucide-react'
+
 import { ContainerTable } from '@/features/containers/ContainerTable'
-import { api, segment } from '@/shared/api'
+import { segment } from '@/shared/api'
 import { useWorkspace } from '@/shared/hooks'
 import {
-  Badge,
   EmptyState,
   PageHeader,
   Panel,
+  ResourceIcon,
   Spinner,
   Tabs,
   TabPanel,
 } from '@/shared/ui'
+import { withTab } from '@/shared/utils/url'
+
+import { hostText } from './agent-summary'
+import { AgentBadge } from './AgentBadge'
+import { AgentDetails } from './AgentDetails'
+import { AgentMetrics } from './AgentMetrics'
 import { AgentOverview } from './AgentOverview'
+import { AgentRoles } from './AgentRoles'
+import { AgentStatus } from './AgentStatus'
+
+const tabs = ['Overview', 'Containers', 'Metrics', 'Details']
+const renamedTabs = new Map([
+  ['Projects', 'Overview'],
+  ['Workloads', 'Containers'],
+])
 
 export default function AgentDetailPage() {
   const { id = '' } = useParams()
-  const { snapshot, canAdmin, confirm } = useWorkspace()
+  const { snapshot } = useWorkspace()
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
-  const tabs = ['Overview', 'Containers']
-  const requested = ['Projects', 'Workloads'].includes(params.get('tab') || '')
-    ? 'Containers'
-    : params.get('tab') || ''
-  const tab = tabs.includes(requested) ? requested : 'Overview'
-  if (!snapshot) return <Spinner />
-  const agent = snapshot.agents.find((value) => value.id === id)
-  if (!agent)
+  if (!snapshot) {
+    return <Spinner />
+  }
+  const agent = snapshot.agents.find((candidate) => candidate.id === id)
+  if (!agent) {
     return (
       <EmptyState
         title="Agent not found"
         detail="This agent is no longer enrolled."
       />
     )
-  if (params.get('tab') === 'Activity')
-    return <Navigate replace to={'/activity?source=' + segment(agent.name)} />
-  const containers = snapshot.containers.filter(
-    (container) => container.agent_id === id,
-  )
-  const projects = snapshot.projects.filter(
-    (project) => project.builder === id || project.runners?.includes(id),
-  )
+  }
+  const activityPath = '/activity?source=' + segment(agent.name)
+  const requested = params.get('tab') || ''
+  if (requested === 'Activity') {
+    return <Navigate replace to={activityPath} />
+  }
+  const known = renamedTabs.get(requested) || requested
+  const tab = tabs.includes(known) ? known : 'Overview'
   return (
     <>
       <PageHeader
         title={agent.name}
-        eyebrow={
+        icon={<ResourceIcon icon={Server} large />}
+        status={
           <>
-            <Link to="/agents">Agents</Link>
-            <span>/</span>
-            <span>{agent.name}</span>
+            <AgentBadge agent={agent} />
+            <AgentRoles agent={agent} />
           </>
         }
-        description={`${agent.hostname || agent.host || 'Awaiting connection'} · ${agent.roles.join(' + ')} · ${agent.platform || 'Platform not reported'}`}
+        eyebrow={<Link to="/agents">Agents</Link>}
+        description={[hostText(agent), agent.platform]
+          .filter(Boolean)
+          .join(', ')}
         actions={
-          <>
-            <Badge value={agent.status} />
-            <Link
-              className="button"
-              to={'/activity?source=' + segment(agent.name)}
-            >
-              <Activity size={15} aria-hidden="true" />
-              Activity
-            </Link>
-          </>
+          <Link className="button" to={activityPath}>
+            <Activity size={15} aria-hidden="true" />
+            Activity
+          </Link>
         }
       />
+      <AgentStatus agent={agent} />
       <Tabs
         items={tabs}
         value={tab}
@@ -82,51 +85,20 @@ export default function AgentDetailPage() {
       />
       <TabPanel value={tab}>
         {tab === 'Overview' && (
-          <>
-            <AgentOverview a={agent} />
-            {canAdmin && (
-              <Panel title="Remove agent" className="danger-section">
-                <div className="danger-action">
-                  <p>
-                    Revoke this machine’s enrollment. Running containers remain
-                    on the host.
-                    {projects.length
-                      ? ' Unassign it from ' +
-                        projects.map((project) => project.name).join(', ') +
-                        ' first.'
-                      : ''}
-                  </p>
-                  <button
-                    className="button danger-subtle"
-                    disabled={projects.length > 0}
-                    onClick={() =>
-                      confirm({
-                        title: 'Remove ' + agent.name,
-                        description:
-                          'Disconnect this agent and revoke its enrollment. Running containers remain.',
-                        label: 'Remove agent',
-                        danger: true,
-                        run: async () => {
-                          await api('/api/agents/' + segment(agent.name), {
-                            method: 'DELETE',
-                          })
-                          navigate('/agents')
-                        },
-                      })
-                    }
-                  >
-                    <Trash2 size={15} aria-hidden="true" />
-                    Remove agent
-                  </button>
-                </div>
-              </Panel>
-            )}
-          </>
+          <AgentOverview agent={agent} snapshot={snapshot} />
         )}
         {tab === 'Containers' && (
-          <Panel title="Runtime containers">
-            <ContainerTable containers={containers} />
+          <Panel>
+            <ContainerTable
+              containers={snapshot.containers.filter(
+                (container) => container.agent_id === id,
+              )}
+            />
           </Panel>
+        )}
+        {tab === 'Metrics' && <AgentMetrics agent={agent} />}
+        {tab === 'Details' && (
+          <AgentDetails agent={agent} snapshot={snapshot} />
         )}
       </TabPanel>
     </>

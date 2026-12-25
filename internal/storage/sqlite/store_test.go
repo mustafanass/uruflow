@@ -454,3 +454,91 @@ func TestDatabaseCredentialsArePrivateOnNewAndExistingInstallations(t *testing.T
 		}
 	}
 }
+
+func TestStoppedServicesSurviveProjectSavesAndLeaveWithTheirOwner(t *testing.T) {
+	store := newTestStore(t)
+	for _, id := range []string{"a1", "a2"} {
+		if err := store.CreateAgent(&models.Agent{ID: id, Name: id, Key: "k-" + id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	projects := []models.Project{{Name: "shop"}, {Name: "blog"}}
+	for index := range projects {
+		if err := store.SaveProject(&projects[index]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stoppedAt := time.Now()
+	services := []models.StoppedService{
+		{AgentID: "a1", Project: "shop", Service: "api", StoppedAt: stoppedAt.Add(-time.Hour)},
+		{AgentID: "a1", Project: "shop", Service: "api", StoppedAt: stoppedAt},
+		{AgentID: "a1", Project: "shop", Service: "worker", StoppedAt: stoppedAt},
+		{AgentID: "a2", Project: "shop", Service: "api", StoppedAt: stoppedAt},
+		{AgentID: "a1", Project: "blog", Service: "", StoppedAt: stoppedAt},
+	}
+	if err := store.SaveStoppedServices(services); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveProject(&projects[0]); err != nil {
+		t.Fatal(err)
+	}
+	count := func(what string, want int) []models.StoppedService {
+		t.Helper()
+		stopped, err := store.ListStoppedServices()
+		if err != nil || len(stopped) != want {
+			t.Fatalf("%s: stopped services = %+v, %v, want %d", what, stopped, err, want)
+		}
+		return stopped
+	}
+	for _, service := range count("after a project save", 4) {
+		if !service.StoppedAt.Equal(stoppedAt) {
+			t.Fatalf("stopped at %s, want %s", service.StoppedAt, stoppedAt)
+		}
+	}
+	if err := store.DeleteStoppedService(services[2]); err != nil {
+		t.Fatal(err)
+	}
+	count("after one service started", 3)
+	if err := store.DeleteAgent("a2"); err != nil {
+		t.Fatal(err)
+	}
+	count("after its agent was removed", 2)
+	if err := store.DeleteProject("blog"); err != nil {
+		t.Fatal(err)
+	}
+	count("after its project was deleted", 1)
+	if err := store.DeleteStoppedServices("shop"); err != nil {
+		t.Fatal(err)
+	}
+	count("after a deploy", 0)
+}
+
+func TestAlertsFollowTheirProblem(t *testing.T) {
+	store := newTestStore(t)
+	for _, id := range []string{"a1", "a2"} {
+		if err := store.CreateAgent(&models.Agent{ID: id, Name: id, Key: "k-" + id}); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.CreateAlert(&models.Alert{ID: "alert-" + id, AgentID: id, Message: "high",
+			Severity: models.SeverityWarning, CreatedAt: time.Now()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.UpdateAlert(&models.Alert{ID: "alert-a1", Message: "higher", Severity: models.SeverityCritical}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.DeleteAgent("a2"); err != nil {
+		t.Fatal(err)
+	}
+	active, err := store.ListActiveAlerts()
+	if err != nil || len(active) != 1 {
+		t.Fatalf("active alerts = %+v, %v", active, err)
+	}
+	if active[0].ID != "alert-a1" || active[0].Message != "higher" || active[0].Severity != models.SeverityCritical {
+		t.Fatalf("updated alert = %+v", active[0])
+	}
+	recent, err := store.ListRecentAlerts(10)
+	if err != nil || len(recent) != 2 {
+		t.Fatalf("alert history = %+v, %v", recent, err)
+	}
+}

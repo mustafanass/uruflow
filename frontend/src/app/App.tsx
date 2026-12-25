@@ -22,7 +22,7 @@ export function App() {
         setCSRF(value.csrf_token || '')
         setSession(value)
       })
-      .catch((e) => setError(errorText(e)))
+      .catch((failure) => setError(errorText(failure)))
   }, [])
   useEffect(() => {
     load()

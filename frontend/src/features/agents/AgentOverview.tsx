@@ -1,91 +1,76 @@
-import { Uptime } from '@/shared/ui/RelativeTime'
-import { useWorkspace } from '@/shared/hooks'
-import type { Agent } from '@/shared/types'
-import { Code, Facts, HostResources, MetricChart, Panel } from '@/shared/ui'
-import { bytes, time } from '@/shared/utils'
+import { Hammer } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
-export function AgentOverview({ a }: { a: Agent }) {
-  const { samples } = useWorkspace()
+import type { Agent, Project, Snapshot } from '@/shared/types'
+import { segment } from '@/shared/api'
+import { EmptyState, Panel } from '@/shared/ui'
+import { count } from '@/shared/utils'
+
+import { machineMap } from '../overview/machine-map'
+import { MachineProjects } from '../overview/MachineProjects'
+
+export function AgentOverview({
+  agent,
+  snapshot,
+}: {
+  agent: Agent
+  snapshot: Snapshot
+}) {
+  const machine = machineMap(snapshot).find(
+    (candidate) => candidate.agent?.id === agent.id,
+  )
+  const projects = (machine?.projects || []).filter(
+    (entry) =>
+      entry.workloads.length > 0 || entry.project.runners?.includes(agent.id),
+  )
+  const others = machine?.otherContainers || 0
+  const built = snapshot.projects.filter(
+    (project) => project.builder === agent.id,
+  )
+  const environments = new Set(snapshot.projects.map((project) => project.env))
   return (
     <>
-      <div className="two-columns">
-        <Panel title="Machine identity">
-          <Facts
-            items={[
-              ['Agent ID', <Code value={a.id} copy />],
-              ['Reported address', a.host],
-              ['Agent version', a.version],
-              ['Last contact', time(a.last_seen)],
-              [
-                'Host uptime',
-                a.metrics?.host_uptime ? (
-                  a.status === 'online' ? (
-                    <Uptime
-                      seconds={a.metrics.host_uptime}
-                      observedAt={a.metrics.collected_at}
-                    />
-                  ) : (
-                    'Unavailable'
-                  )
-                ) : (
-                  'Unavailable'
-                ),
-              ],
-              [
-                'Agent uptime',
-                a.metrics?.uptime ? (
-                  a.status === 'online' ? (
-                    <Uptime
-                      seconds={a.metrics.uptime}
-                      observedAt={a.metrics.collected_at}
-                    />
-                  ) : (
-                    'Unavailable'
-                  )
-                ) : (
-                  'Unavailable'
-                ),
-              ],
-              ['Registered', time(a.registered_at)],
-            ]}
+      {projects.length > 0 && (
+        <section className="machine" aria-label="Projects on this machine">
+          <div className="machine-heading">
+            <h2>Projects here</h2>
+            {others > 0 && (
+              <Link to="?tab=Containers">
+                {count(others, 'other container')}
+              </Link>
+            )}
+          </div>
+          <MachineProjects
+            projects={projects}
+            showEnvironment={environments.size > 1}
           />
-        </Panel>
+        </section>
+      )}
+      {built.length > 0 && <BuiltProjects projects={built} />}
+      {!projects.length && !built.length && (
         <Panel>
-          <HostResources
-            metrics={a.metrics}
-            label="Last reported host resources"
+          <EmptyState
+            title="No projects use this machine yet"
+            detail="Choose it as a builder or a runner in a project’s configuration."
           />
-          {a.status !== 'online' && (
-            <div className="inline-warning">
-              The agent is disconnected. Its workloads may still be running;
-              current state is unknown.
-            </div>
-          )}
-          {a.metrics?.errors?.map((error) => (
-            <p className="collection-note" key={error}>
-              {error}
-            </p>
-          ))}
         </Panel>
-      </div>
-      <div className="two-columns">
-        <MetricChart
-          title="Host CPU"
-          field="cpu"
-          samples={samples('agent/' + a.id)}
-          format={(v) => v.toFixed(1) + '%'}
-        />
-        <MetricChart
-          title="Host memory"
-          field="memory"
-          samples={samples('agent/' + a.id)}
-          format={bytes}
-        />
-      </div>
-      <p className="subtle-note">
-        Trends begin when this workspace opens. Host CPU is normalized to total
-        machine capacity.
-      </p>
+      )}
     </>
+  )
+}
+
+function BuiltProjects({ projects }: { projects: Project[] }) {
+  return (
+    <Panel title="Builds images for" icon={Hammer}>
+      <ul className="link-list">
+        {projects.map((project) => (
+          <li key={project.name}>
+            <Link className="tag" to={'/projects/' + segment(project.name)}>
+              {project.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   )
 }

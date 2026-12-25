@@ -20,6 +20,7 @@ package ops
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/mustafanass/uruflow/internal/models"
@@ -43,6 +44,22 @@ func (e *Engine) ProjectReleases(name string) ([]models.Release, error) {
 		rows[i].Spec = models.Project{}
 	}
 	return rows, nil
+}
+func (e *Engine) ProjectChanges(name string) (observe.ConfigChanges, error) {
+	store := e.server.Store()
+	project, err := store.GetProject(name)
+	if err != nil {
+		return observe.ConfigChanges{}, fmt.Errorf("project %s: %w", name, err)
+	}
+	specs, err := store.ReleasedSpecs()
+	if err != nil {
+		return observe.ConfigChanges{}, fmt.Errorf("read the last release of %s: %w", name, err)
+	}
+	var released *models.Project
+	if spec, found := specs[name]; found {
+		released = &spec
+	}
+	return observe.DescribeChanges(*project, released)
 }
 func (e *Engine) FollowReleaseLogs(ctx context.Context, id string, after int64, emit func(models.LogLine) error) error {
 	if _, err := e.server.Store().GetRelease(id); err != nil {

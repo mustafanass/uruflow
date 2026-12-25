@@ -9,15 +9,12 @@ import type { Project } from '../src/shared/types/project.ts'
 test('primary destinations retain clear owners for direct resource links', () => {
   assert.deepEqual(
     navigation.map((item) => item.label),
-    ['Overview', 'Projects', 'Agents', 'Activity', 'System', 'Settings'],
-  )
-  assert.deepEqual(
-    navigation.filter((item) => item.admin).map((item) => item.label),
-    ['Settings'],
+    ['Overview', 'Projects', 'Agents', 'Activity', 'Settings'],
   )
   assert.equal(navigationSection('/releases/release-1'), '/projects')
   assert.equal(navigationSection('/containers/runner/container-1'), '/agents')
-  assert.equal(navigationSection('/registry'), '/system')
+  assert.equal(navigationSection('/registry'), '/settings')
+  assert.equal(navigationSection('/system'), '/settings')
   assert.equal(navigationSection('/settings/registry'), '/settings')
   assert.equal(navigationSection('/settings-other'), '/')
   assert.equal(navigationSection('/alerts'), '/activity')
@@ -90,8 +87,28 @@ test('activity combines release and durable alert events without duplicating the
   )
 })
 
+test('a release without a recorded event is named and says how it ended', () => {
+  const snapshot = {
+    agents: [],
+    activity: [],
+    releases: [
+      {
+        id: 'r2',
+        project: 'api',
+        status: 'failed',
+        trigger: 'manual',
+        runner_count: 1,
+        started_at: '2026-11-02T10:00:00Z',
+      },
+    ],
+  } as unknown as Snapshot
+  const [entry] = activityTimeline(snapshot, [])
+  assert.equal(entry.message, 'Release r2')
+  assert.equal(entry.state, 'failed')
+})
+
 test('release diffs ignore storage metadata and object-key ordering while preserving service order', () => {
-  const a = {
+  const first = {
     name: 'api',
     env: 'prod',
     builder: 'b',
@@ -100,28 +117,28 @@ test('release diffs ignore storage metadata and object-key ordering while preser
     created_at: 'today',
     services: [{ name: 'api', env: { B: 'two', A: '${secret:token}' } }],
   } as Project
-  const b = {
-    ...a,
+  const second = {
+    ...first,
     source: '/b/config.yaml',
     created_at: 'yesterday',
     services: [{ name: 'api', env: { A: '${secret:token}', B: 'two' } }],
   }
-  assert.equal(releaseDefinition(a), releaseDefinition(b))
-  assert.ok(releaseDefinition(a).includes('${secret:token}'))
+  assert.equal(releaseDefinition(first), releaseDefinition(second))
+  assert.ok(releaseDefinition(first).includes('${secret:token}'))
   assert.notEqual(
-    releaseDefinition(a),
-    releaseDefinition({ ...b, runners: ['other'] }),
+    releaseDefinition(first),
+    releaseDefinition({ ...second, runners: ['other'] }),
   )
 })
 
-test('switching views preserves independent table filters and the selected graph mode', async () => {
+test('switching views preserves independent table filters and other view state', async () => {
   const { withTab } = await import('../src/shared/utils/url.ts')
   const current = new URLSearchParams(
-    'tab=Activity&view=delivery&release-table.q=api&projects-page.page=2',
+    'tab=Activity&service=api&release-table.q=api&projects-page.page=2',
   )
   const releases = withTab(current, 'Releases', 'Overview')
   assert.equal(releases.get('tab'), 'Releases')
-  assert.equal(releases.get('view'), 'delivery')
+  assert.equal(releases.get('service'), 'api')
   assert.equal(releases.get('release-table.q'), 'api')
   assert.equal(releases.get('projects-page.page'), '2')
   assert.equal(withTab(releases, 'Overview', 'Overview').has('tab'), false)

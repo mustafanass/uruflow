@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { diffLines } from 'diff'
 import { segment } from '@/shared/api'
 import { useLoad } from '@/shared/hooks'
 import type { Release } from '@/shared/types'
 import { CopyButton, EmptyState, ErrorState, Panel, Spinner } from '@/shared/ui'
-import { short } from '@/shared/utils'
+import { DiffView } from '@/shared/ui/DiffView'
 import { releaseDefinition } from './release-definition'
+import { releaseTitle } from './release-summary'
 
 export function ReleaseChanges({ release }: { release: Release }) {
   const history = useLoad<Release[]>(
@@ -51,7 +51,9 @@ export function ReleaseChanges({ release }: { release: Release }) {
             <>
               {comparable ? 'Compared with' : 'Previous release'}{' '}
               <Link to={'/releases/' + segment(previousID)}>
-                {short(previousID)}
+                {previous.data
+                  ? releaseTitle(previous.data)
+                  : 'the release before'}
               </Link>
             </>
           ) : (
@@ -59,30 +61,13 @@ export function ReleaseChanges({ release }: { release: Release }) {
           )
         }
       >
-        {!comparable ? (
+        {!comparable && (
           <p className="panel-note">
             The previous release has no saved definition to compare.
           </p>
-        ) : changed ? (
-          <pre className="diff-view">
-            {diffLines(before, current).map((part, index) => (
-              <span
-                className={part.added ? 'added' : part.removed ? 'removed' : ''}
-                key={index}
-              >
-                {part.value.split('\n').map((line, row) =>
-                  line ? (
-                    <span key={row}>
-                      {part.added ? '+ ' : part.removed ? '− ' : '  '}
-                      {line}
-                      {'\n'}
-                    </span>
-                  ) : null,
-                )}
-              </span>
-            ))}
-          </pre>
-        ) : (
+        )}
+        {comparable && changed && <DiffView before={before} after={current} />}
+        {comparable && !changed && (
           <p className="panel-note">No configuration changes.</p>
         )}
       </Panel>
