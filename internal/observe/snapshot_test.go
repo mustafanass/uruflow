@@ -257,6 +257,36 @@ func TestSnapshotRedactionDoesNotMutateAuthoritativeConfiguration(t *testing.T) 
 	}
 }
 
+func TestRepositoryAddressesAreShownWithoutCredentials(t *testing.T) {
+	const private = "private-value"
+	addresses := map[string]string{
+		"git@github.com:acme/shop.git":                              "github.com:acme/shop.git",
+		private + "@github.com:acme/shop.git":                       "github.com:acme/shop.git",
+		"git@git.example:shop.git":                                  "git.example:shop.git",
+		"git@git.example:~lab/team/shop.git":                        "git.example:~lab/team/shop.git",
+		"work_host:acme/shop.git":                                   "work_host:acme/shop.git",
+		"ssh://git@github.com:22/acme/shop.git":                     "ssh://github.com:22/acme/shop.git",
+		"https://user:" + private + "@git.example/acme/shop.git":    "https://git.example/acme/shop.git",
+		"https://git.example/acme/shop.git?token=" + private:        "https://git.example/acme/shop.git",
+		"file:///srv/git/shop.git":                                  "file:///srv/git/shop.git",
+		"/srv/git/shop.git":                                         "/srv/git/shop.git",
+		"":                                                          "",
+		"git@git.example:acme/shop.git?token=" + private:            hiddenSource,
+		"git@git.example:acme/shop.git#" + private:                  hiddenSource,
+		"my_user:" + private + "@git.example/acme/shop.git":         hiddenSource,
+		"https://user:" + private + "%zz@git.example/acme/shop.git": hiddenSource,
+	}
+	for address, want := range addresses {
+		shown := SafeURL(address)
+		if shown != want {
+			t.Errorf("SafeURL(%q) = %q, want %q", address, shown, want)
+		}
+		if strings.Contains(shown, private) {
+			t.Errorf("SafeURL(%q) disclosed a protected value", address)
+		}
+	}
+}
+
 func TestRedactionRetainsSharedReferenceMetadataWithoutItsSurroundingValue(t *testing.T) {
 	p := models.Project{Runtime: models.Runtime{Env: map[string]string{"CONNECTION": "private-prefix-${secret:shared.TOKEN}-private-suffix"}}}
 	redacted := RedactProject(p).Runtime.Env["CONNECTION"]

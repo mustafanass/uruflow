@@ -176,7 +176,7 @@ test('a service says what it is', () => {
     'Built from lab/shop',
   )
   assert.equal(
-    kind({ git_url: 'git@git.example:lab/shop.git', mode: 'job' }),
+    kind({ git_url: 'git.example:lab/shop.git', mode: 'job' }),
     'Job built from lab/shop',
   )
   assert.equal(
