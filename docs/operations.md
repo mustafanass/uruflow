@@ -121,6 +121,24 @@ Cleanup first checks ten minutes after startup, then daily. Busy installations r
 
 Tags can share a digest. Manual manifest deletion can remove several tags and still needs a review of release references. Automatic cleanup only considers recorded URUFLOW artifacts in its configured registry namespace. Incomplete registry or history reads prevent automatic deletion.
 
+## Builder disk
+
+A builder removes old images by itself from agent 3.3.2 on. Every five minutes the agent checks the disk that holds Docker's data. At 85% it deletes images from earlier builds, oldest first, until the disk is down to 80%.
+
+It deletes only images that builders tagged for the managed registry. The newest build of each service, images used by any container, tags you added yourself and images younger than two minutes stay. Cleanup waits while the agent builds or releases. The registry keeps its own copies, so restoring an earlier release still works.
+
+Each cleanup is recorded in the agent log, including one that could not free enough space. The usual disk alert stays open while the machine's root disk is at 85% or more.
+
+Docker's build cache is separate, and an old image frees all of its space only after the cache lets go of the same layers. Limit the cache in `/etc/docker/daemon.json` on each builder, then restart Docker:
+
+```json
+{
+  "builder": {
+    "gc": { "enabled": true, "defaultKeepStorage": "20GB" }
+  }
+}
+```
+
 ## Backup and restore
 
 Keep one coordinated backup set containing:
